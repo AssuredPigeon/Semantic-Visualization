@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GSGP Semantic Visualization</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+    <link rel="stylesheet" href="../css/styles.css">
+</head>
+<body class="bg-gradient-to-br from-[#0f1419] via-[#1a2332] to-[#1e2837] min-h-screen text-white">
+    
+    <!-- Sidebar -->
+    <aside id="sidebar" class="fixed left-0 top-0 h-full w-80 bg-gradient-to-b from-[#1a2332] to-[#0f1419] shadow-2xl border-r border-indigo-500/10 overflow-y-auto z-50">
+        <div class="p-6">
+            <h1 class="text-2xl font-bold text-indigo-400 mb-6">GSGP Semantic Visualization</h1>
+            
+            <!-- Upload Section -->
+            <div id="upload-section" class="space-y-4">
+                <div class="bg-[#1e2837]/40 border-2 border-dashed border-indigo-500/30 rounded-xl p-6 hover:border-indigo-500/60 transition-all cursor-pointer">
+                    <input type="file" id="csv-file" accept=".csv" class="hidden">
+                    <label for="csv-file" class="cursor-pointer text-center block">
+                        <svg class="w-12 h-12 mx-auto mb-3 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+                        </svg>
+                        <p class="text-indigo-300 font-medium">Upload your CSV file</p>
+                        <p class="text-gray-400 text-sm mt-1">Click or drag file here</p>
+                    </label>
+                </div>
+                
+                <div class="space-y-3">
+                    <label class="text-sm font-medium text-indigo-300">Dimensionality Reduction Method</label>
+                    <div class="space-y-2">
+                        <label class="flex items-center space-x-3 cursor-pointer">
+                            <input type="radio" name="reduction" value="PCA" checked class="w-4 h-4 text-indigo-600">
+                            <span class="text-gray-300">PCA</span>
+                        </label>
+                        <label class="flex items-center space-x-3 cursor-pointer">
+                            <input type="radio" name="reduction" value="t-SNE" class="w-4 h-4 text-indigo-600">
+                            <span class="text-gray-300">t-SNE</span>
+                        </label>
+                        <label class="flex items-center space-x-3 cursor-pointer">
+                            <input type="radio" name="reduction" value="UMAP" class="w-4 h-4 text-indigo-600">
+                            <span class="text-gray-300">UMAP</span>
+                        </label>
+                    </div>
+                </div>
+                
+                <button id="load-data-btn" class="w-full bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white font-semibold py-3 px-6 rounded-xl shadow-lg shadow-indigo-500/40 hover:shadow-indigo-500/60 transform hover:-translate-y-0.5 transition-all duration-300">
+                    Load Data
+                </button>
+            </div>
+            
+            <!-- Visualization Controls (Hidden Initially) -->
+            <div id="viz-controls" class="space-y-6 hidden">
+                <h3 class="text-lg font-semibold text-indigo-400 mt-8 mb-4">Visualization Controls</h3>
+                
+                <!-- Color Palette -->
+                <div class="space-y-2">
+                    <label class="text-sm font-medium text-indigo-300">Color Palette</label>
+                    <select id="color-palette" class="w-full bg-[#1e2837] border border-indigo-500/30 rounded-lg px-4 py-2 text-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <option value="viridis">Viridis</option>
+                        <option value="plasma">Plasma</option>
+                        <option value="inferno">Inferno</option>
+                        <option value="magma">Magma</option>
+                        <option value="cividis">Cividis</option>
+                        <option value="blue-red">Blue-Red</option>
+                        <option value="purple-pink">Purple-Pink</option>
+                        <option value="spectrum" selected>Spectrum</option>
+                    </select>
+                </div>
+                
+                <!-- Status Section -->
+                <div class="space-y-3">
+                    <h4 class="text-sm font-semibold text-indigo-300 border-b border-indigo-500/20 pb-2">Status</h4>
+                    
+                    <label class="flex items-center space-x-3 cursor-pointer">
+                        <input type="checkbox" id="table-selection" class="w-4 h-4 rounded text-indigo-600">
+                        <span class="text-gray-300 text-sm">Table Selection Mode</span>
+                    </label>
+                    
+                    <label class="flex items-center space-x-3 cursor-pointer">
+                        <input type="checkbox" id="enable-hover" checked class="w-4 h-4 rounded text-indigo-600">
+                        <span class="text-gray-300 text-sm">Enable Hover</span>
+                    </label>
+                    
+                    <label class="flex items-center space-x-3 cursor-pointer">
+                        <input type="checkbox" id="hide-symbolic" class="w-4 h-4 rounded text-indigo-600">
+                        <span class="text-gray-300 text-sm">Hide Symbolic Model</span>
+                    </label>
+                </div>
+                
+                <!-- Scale Slider -->
+                <div class="space-y-2">
+                    <h4 class="text-sm font-semibold text-indigo-300 border-b border-indigo-500/20 pb-2">Change Scale</h4>
+                    <input type="range" id="scale-slider" min="0" max="100" value="50" class="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-indigo-600">
+                    <div class="flex justify-between text-xs text-gray-400">
+                        <span>0.0</span>
+                        <span>0.5</span>
+                        <span>1.0</span>
+                    </div>
+                </div>
+                
+                <button id="reset-btn" class="w-full bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white font-semibold py-2 px-4 rounded-lg transition-all duration-300">
+                    Reset to Defaults
+                </button>
+                
+                <!-- Display Controls -->
+                <div class="space-y-3 mt-6 border-t border-indigo-500/20 pt-4">
+                    <h4 class="text-sm font-semibold text-indigo-300">Display Controls</h4>
+                    <div class="grid grid-cols-2 gap-3">
+                        <label class="flex items-center space-x-2 cursor-pointer">
+                            <input type="checkbox" id="show-legend" checked class="w-4 h-4 rounded text-indigo-600">
+                            <span class="text-gray-300 text-xs">Show Legend</span>
+                        </label>
+                        <label class="flex items-center space-x-2 cursor-pointer">
+                            <input type="checkbox" id="show-convergence" checked class="w-4 h-4 rounded text-indigo-600">
+                            <span class="text-gray-300 text-xs">Convergence</span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </aside>
+    
+    <!-- Main Content -->
+    <main class="ml-80 p-8">
+        <!-- Welcome Screen -->
+        <div id="welcome-screen">
+            <h1 class="text-4xl font-bold mb-6">Welcome!</h1>
+            <p class="text-xl text-indigo-300 mb-8">Use the animation system to visualize the machine learning process of your algorithm.</p>
+            
+            <div class="bg-[#1e2837]/60 rounded-xl p-6 mb-6 border border-indigo-500/10">
+                <p class="text-gray-300 leading-relaxed">
+                    This project provides an interactive web interface to visualize the learning dynamics 
+                    of Geometric Semantic Genetic Programming (GSGP). It integrates CUDA-accelerated training 
+                    using GSGP-CUDA and visualizes the high-dimensional semantic space using dimensionality 
+                    reduction techniques like t-SNE, UMAP, and PaCMAP.
+                </p>
+            </div>
+            
+            <h2 class="text-2xl font-bold mb-4">How to use</h2>
+            
+            <!-- Tabs -->
+            <div class="mb-8">
+                <div class="flex space-x-2 bg-[#1e2837]/50 p-2 rounded-xl mb-6">
+                    <button class="tab-btn active px-6 py-3 rounded-lg font-medium transition-all duration-300" data-tab="upload">Upload Data</button>
+                    <button class="tab-btn px-6 py-3 rounded-lg font-medium transition-all duration-300" data-tab="controls">Visualization Controls</button>
+                    <button class="tab-btn px-6 py-3 rounded-lg font-medium transition-all duration-300" data-tab="config">Column Configuration</button>
+                </div>
+                
+                <div class="tab-content">
+                    <div id="tab-upload" class="tab-pane active bg-[#1e2837]/40 rounded-xl p-6 border border-indigo-500/10">
+                        <ul class="space-y-3 text-gray-300">
+                            <li class="flex items-start">
+                                <span class="text-indigo-400 mr-2">•</span>
+                                <span>Go to <strong>"CSV File"</strong> → <strong>"Customize Input File"</strong> to select active columns.</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="text-indigo-400 mr-2">•</span>
+                                <span><strong>Essential columns:</strong> Component 1, Component 2, Generation.</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="text-indigo-400 mr-2">•</span>
+                                <span>Click <strong>"Select CSV File"</strong> to load your data.</span>
+                            </li>
+                        </ul>
+                    </div>
+                    
+                    <div id="tab-controls" class="tab-pane bg-[#1e2837]/40 rounded-xl p-6 border border-indigo-500/10 hidden">
+                        <ul class="space-y-3 text-gray-300">
+                            <li class="flex items-start">
+                                <span class="text-indigo-400 mr-2">•</span>
+                                <span><strong>Color Palette:</strong> Choose from Viridis, Magma, Cividis, Blue-Red, Purple-Pink, or Electromagnetic Spectrum.</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="text-indigo-400 mr-2">•</span>
+                                <span><strong>Table Selection Mode:</strong> Toggle row selection to filter generations.</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="text-indigo-400 mr-2">•</span>
+                                <span><strong>Hover Effect:</strong> Enable/disable interactive tooltips.</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="text-indigo-400 mr-2">•</span>
+                                <span><strong>Change Scale:</strong> Switch between size, training, and test-based scaling.</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="text-indigo-400 mr-2">•</span>
+                                <span><strong>Hide Symbolic Expression:</strong> Simplify plot labels by removing symbolic expressions.</span>
+                            </li>
+                        </ul>
+                    </div>
+                    
+                    <div id="tab-config" class="tab-pane bg-[#1e2837]/40 rounded-xl p-6 border border-indigo-500/10 hidden">
+                        <ul class="space-y-3 text-gray-300">
+                            <li class="flex items-start">
+                                <span class="text-indigo-400 mr-2">•</span>
+                                <span>First six columns are required.</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="text-indigo-400 mr-2">•</span>
+                                <span>Remaining columns are optional and disabled by default.</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="text-indigo-400 mr-2">•</span>
+                                <span>Use <strong>"Toggle All"</strong> and <strong>"Confirm"</strong> to apply changes.</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Main App (Hidden Initially) -->
+        <div id="main-app" class="hidden">
+            <!-- Navigation Tabs -->
+            <div class="flex space-x-2 bg-[#1e2837]/50 p-2 rounded-xl mb-6">
+                <button class="main-tab-btn active px-6 py-3 rounded-lg font-medium transition-all duration-300" data-maintab="visualization">Visualization</button>
+                <button class="main-tab-btn px-6 py-3 rounded-lg font-medium transition-all duration-300" data-maintab="statistics">Statistics</button>
+                <button class="main-tab-btn px-6 py-3 rounded-lg font-medium transition-all duration-300" data-maintab="reduction">Dimensionality Reduction</button>
+                <button class="main-tab-btn px-6 py-3 rounded-lg font-medium transition-all duration-300" data-maintab="columns">Column Configuration</button>
+            </div>
+            
+            <!-- Visualization Tab -->
+            <div id="main-visualization" class="main-tab-pane">
+                <h2 class="text-3xl font-bold mb-6">Visualization</h2>
+                
+                <div class="grid grid-cols-12 gap-6">
+                    <!-- Legend Column -->
+                    <div id="legend-column" class="col-span-2">
+                        <div class="bg-[#1e2837]/60 rounded-xl p-4 border border-indigo-500/10">
+                            <h3 class="text-lg font-bold mb-4 text-indigo-300">Legend Table</h3>
+                            <div id="legend-container" class="space-y-2 max-h-96 overflow-y-auto"></div>
+                        </div>
+                    </div>
+                    
+                    <!-- Main Plot Column -->
+                    <div id="plot-column" class="col-span-7">
+                        <div class="bg-[#1e2837]/60 rounded-xl p-6 border border-indigo-500/10">
+                            <h3 class="text-lg font-bold mb-4 text-white">2D VISUALIZATION</h3>
+                            <div id="main-plot" class="w-full h-[600px] bg-[#0f1419] rounded-lg"></div>
+                            
+                            <div class="grid grid-cols-2 gap-4 mt-4">
+                                <button id="toggle-animation" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2 px-4 rounded-lg transition-all duration-300">
+                                    Show Animation
+                                </button>
+                                <button id="toggle-evolution" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2 px-4 rounded-lg transition-all duration-300">
+                                    Show Evolution
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Convergence Column -->
+                    <div id="convergence-column" class="col-span-3">
+                        <div class="bg-[#1e2837]/60 rounded-xl p-6 border border-indigo-500/10">
+                            <h3 class="text-lg font-bold mb-4 text-white">CONVERGENCE PLOT</h3>
+                            <div id="convergence-plot" class="w-full h-[600px] bg-[#0f1419] rounded-lg flex items-center justify-center text-gray-500">
+                                <div class="text-center">
+                                    <p class="text-xl font-bold">CONVERGENCE</p>
+                                    <p class="text-xl font-bold">PLOT</p>
+                                    <p class="text-sm mt-4">Requires Training & IsBest data</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Statistics Tab -->
+            <div id="main-statistics" class="main-tab-pane hidden">
+                <h2 class="text-3xl font-bold mb-6">Statistics</h2>
+                <div class="bg-[#1e2837]/40 rounded-xl p-8 border border-indigo-500/10">
+                    <p class="text-gray-400 text-center">Statistics will be displayed here after data is loaded.</p>
+                </div>
+            </div>
+            
+            <!-- Dimensionality Reduction Tab -->
+            <div id="main-reduction" class="main-tab-pane hidden">
+                <h2 class="text-3xl font-bold mb-6">Dimensionality Reduction</h2>
+                <div class="bg-[#1e2837]/40 rounded-xl p-8 border border-indigo-500/10">
+                    <p class="text-gray-400 text-center">Dimensionality reduction tools will be available here.</p>
+                </div>
+            </div>
+            
+            <!-- Column Configuration Tab -->
+            <div id="main-columns" class="main-tab-pane hidden">
+                <h2 class="text-3xl font-bold mb-6">Column Configuration</h2>
+                <div class="bg-[#1e2837]/40 rounded-xl p-8 border border-indigo-500/10">
+                    <p class="text-lg text-indigo-300 mb-6">Edit Columns From CSV File</p>
+                    <p class="text-gray-400 mb-8">Select the columns you want <strong>by clicking</strong> on them.</p>
+                    
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead class="bg-indigo-900/30">
+                                <tr>
+                                    <th class="px-6 py-3 text-indigo-300 font-semibold">Data</th>
+                                    <th class="px-6 py-3 text-indigo-300 font-semibold">CSV Column</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-indigo-500/10">
+                                <tr class="hover:bg-indigo-500/5 cursor-pointer">
+                                    <td class="px-6 py-3 text-gray-300">Component 1</td>
+                                    <td class="px-6 py-3 text-gray-300">0</td>
+                                </tr>
+                                <tr class="bg-indigo-500/10 hover:bg-indigo-500/20 cursor-pointer">
+                                    <td class="px-6 py-3 text-indigo-300 font-medium">Component 2</td>
+                                    <td class="px-6 py-3 text-indigo-300 font-medium">1</td>
+                                </tr>
+                                <tr class="hover:bg-indigo-500/5 cursor-pointer">
+                                    <td class="px-6 py-3 text-gray-300">Generation</td>
+                                    <td class="px-6 py-3 text-gray-300">2</td>
+                                </tr>
+                                <tr class="opacity-50">
+                                    <td class="px-6 py-3 text-gray-500">GBest</td>
+                                    <td class="px-6 py-3 text-red-400">✗</td>
+                                </tr>
+                                <tr class="opacity-50">
+                                    <td class="px-6 py-3 text-gray-500">Training</td>
+                                    <td class="px-6 py-3 text-red-400">✗</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <div class="flex gap-4 mt-6">
+                        <button class="flex-1 bg-gray-700 hover:bg-gray-600 text-white font-semibold py-3 px-6 rounded-lg transition-all duration-300">
+                            Toggle All
+                        </button>
+                        <button class="flex-1 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white font-semibold py-3 px-6 rounded-lg transition-all duration-300">
+                            Confirm
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+    
+
+</body>
+</html><!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GSGP Semantic Visualization</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="bg-gradient-to-br from-[#0f1419] via-[#1a2332] to-[#1e2837] min-h-screen text-white">
+    
+    <!-- Sidebar -->
+    <aside id="sidebar" class="fixed left-0 top-0 h-full w-80 bg-gradient-to-b from-[#1a2332] to-[#0f1419] shadow-2xl border-r border-indigo-500/10 overflow-y-auto z-50">
+        <div class="p-6">
+            <h1 class="text-2xl font-bold text-indigo-400 mb-6">GSGP Semantic Visualization</h1>
+            
+            <!-- Upload Section -->
+            <div id="upload-section" class="space-y-4">
+                <div class="bg-[#1e2837]/40 border-2 border-dashed border-indigo-500/30 rounded-xl p-6 hover:border-indigo-500/60 transition-all cursor-pointer">
+                    <input type="file" id="csv-file" accept=".csv" class="hidden">
+                    <label for="csv-file" class="cursor-pointer text-center block">
+                        <svg class="w-12 h-12 mx-auto mb-3 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+                        </svg>
+                        <p class="text-indigo-300 font-medium">Upload your CSV file</p>
+                        <p class="text-gray-400 text-sm mt-1">Click or drag file here</p>
+                    </label>
+                </div>
+                
+                <div class="space-y-3">
+                    <label class="text-sm font-medium text-indigo-300">Dimensionality Reduction Method</label>
+                    <div class="space-y-2">
+                        <label class="flex items-center space-x-3 cursor-pointer">
+                            <input type="radio" name="reduction" value="PCA" checked class="w-4 h-4 text-indigo-600">
+                            <span class="text-gray-300">PCA</span>
+                        </label>
+                        <label class="flex items-center space-x-3 cursor-pointer">
+                            <input type="radio" name="reduction" value="t-SNE" class="w-4 h-4 text-indigo-600">
+                            <span class="text-gray-300">t-SNE</span>
+                        </label>
+                        <label class="flex items-center space-x-3 cursor-pointer">
+                            <input type="radio" name="reduction" value="UMAP" class="w-4 h-4 text-indigo-600">
+                            <span class="text-gray-300">UMAP</span>
+                        </label>
+                    </div>
+                </div>
+                
+                <button id="load-data-btn" class="w-full bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white font-semibold py-3 px-6 rounded-xl shadow-lg shadow-indigo-500/40 hover:shadow-indigo-500/60 transform hover:-translate-y-0.5 transition-all duration-300">
+                    Load Data
+                </button>
+            </div>
+            
+            <!-- Visualization Controls (Hidden Initially) -->
+            <div id="viz-controls" class="space-y-6 hidden">
+                <h3 class="text-lg font-semibold text-indigo-400 mt-8 mb-4">Visualization Controls</h3>
+                
+                <!-- Color Palette -->
+                <div class="space-y-2">
+                    <label class="text-sm font-medium text-indigo-300">Color Palette</label>
+                    <select id="color-palette" class="w-full bg-[#1e2837] border border-indigo-500/30 rounded-lg px-4 py-2 text-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <option value="viridis">Viridis</option>
+                        <option value="plasma">Plasma</option>
+                        <option value="inferno">Inferno</option>
+                        <option value="magma">Magma</option>
+                        <option value="cividis">Cividis</option>
+                        <option value="blue-red">Blue-Red</option>
+                        <option value="purple-pink">Purple-Pink</option>
+                        <option value="spectrum" selected>Spectrum</option>
+                    </select>
+                </div>
+                
+                <!-- Status Section -->
+                <div class="space-y-3">
+                    <h4 class="text-sm font-semibold text-indigo-300 border-b border-indigo-500/20 pb-2">Status</h4>
+                    
+                    <label class="flex items-center space-x-3 cursor-pointer">
+                        <input type="checkbox" id="table-selection" class="w-4 h-4 rounded text-indigo-600">
+                        <span class="text-gray-300 text-sm">Table Selection Mode</span>
+                    </label>
+                    
+                    <label class="flex items-center space-x-3 cursor-pointer">
+                        <input type="checkbox" id="enable-hover" checked class="w-4 h-4 rounded text-indigo-600">
+                        <span class="text-gray-300 text-sm">Enable Hover</span>
+                    </label>
+                    
+                    <label class="flex items-center space-x-3 cursor-pointer">
+                        <input type="checkbox" id="hide-symbolic" class="w-4 h-4 rounded text-indigo-600">
+                        <span class="text-gray-300 text-sm">Hide Symbolic Model</span>
+                    </label>
+                </div>
+                
+                <!-- Scale Slider -->
+                <div class="space-y-2">
+                    <h4 class="text-sm font-semibold text-indigo-300 border-b border-indigo-500/20 pb-2">Change Scale</h4>
+                    <input type="range" id="scale-slider" min="0" max="100" value="50" class="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-indigo-600">
+                    <div class="flex justify-between text-xs text-gray-400">
+                        <span>0.0</span>
+                        <span>0.5</span>
+                        <span>1.0</span>
+                    </div>
+                </div>
+                
+                <button id="reset-btn" class="w-full bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white font-semibold py-2 px-4 rounded-lg transition-all duration-300">
+                    Reset to Defaults
+                </button>
+                
+                <!-- Display Controls -->
+                <div class="space-y-3 mt-6 border-t border-indigo-500/20 pt-4">
+                    <h4 class="text-sm font-semibold text-indigo-300">Display Controls</h4>
+                    <div class="grid grid-cols-2 gap-3">
+                        <label class="flex items-center space-x-2 cursor-pointer">
+                            <input type="checkbox" id="show-legend" checked class="w-4 h-4 rounded text-indigo-600">
+                            <span class="text-gray-300 text-xs">Show Legend</span>
+                        </label>
+                        <label class="flex items-center space-x-2 cursor-pointer">
+                            <input type="checkbox" id="show-convergence" checked class="w-4 h-4 rounded text-indigo-600">
+                            <span class="text-gray-300 text-xs">Convergence</span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </aside>
+    
+    <!-- Main Content -->
+    <main class="ml-80 p-8">
+        <!-- Welcome Screen -->
+        <div id="welcome-screen">
+            <h1 class="text-4xl font-bold mb-6">Welcome!</h1>
+            <p class="text-xl text-indigo-300 mb-8">Use the animation system to visualize the machine learning process of your algorithm.</p>
+            
+            <div class="bg-[#1e2837]/60 rounded-xl p-6 mb-6 border border-indigo-500/10">
+                <p class="text-gray-300 leading-relaxed">
+                    This project provides an interactive web interface to visualize the learning dynamics 
+                    of Geometric Semantic Genetic Programming (GSGP). It integrates CUDA-accelerated training 
+                    using GSGP-CUDA and visualizes the high-dimensional semantic space using dimensionality 
+                    reduction techniques like t-SNE, UMAP, and PaCMAP.
+                </p>
+            </div>
+            
+            <h2 class="text-2xl font-bold mb-4">How to use</h2>
+            
+            <!-- Tabs -->
+            <div class="mb-8">
+                <div class="flex space-x-2 bg-[#1e2837]/50 p-2 rounded-xl mb-6">
+                    <button class="tab-btn active px-6 py-3 rounded-lg font-medium transition-all duration-300" data-tab="upload">Upload Data</button>
+                    <button class="tab-btn px-6 py-3 rounded-lg font-medium transition-all duration-300" data-tab="controls">Visualization Controls</button>
+                    <button class="tab-btn px-6 py-3 rounded-lg font-medium transition-all duration-300" data-tab="config">Column Configuration</button>
+                </div>
+                
+                <div class="tab-content">
+                    <div id="tab-upload" class="tab-pane active bg-[#1e2837]/40 rounded-xl p-6 border border-indigo-500/10">
+                        <ul class="space-y-3 text-gray-300">
+                            <li class="flex items-start">
+                                <span class="text-indigo-400 mr-2">•</span>
+                                <span>Go to <strong>"CSV File"</strong> → <strong>"Customize Input File"</strong> to select active columns.</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="text-indigo-400 mr-2">•</span>
+                                <span><strong>Essential columns:</strong> Component 1, Component 2, Generation.</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="text-indigo-400 mr-2">•</span>
+                                <span>Click <strong>"Select CSV File"</strong> to load your data.</span>
+                            </li>
+                        </ul>
+                    </div>
+                    
+                    <div id="tab-controls" class="tab-pane bg-[#1e2837]/40 rounded-xl p-6 border border-indigo-500/10 hidden">
+                        <ul class="space-y-3 text-gray-300">
+                            <li class="flex items-start">
+                                <span class="text-indigo-400 mr-2">•</span>
+                                <span><strong>Color Palette:</strong> Choose from Viridis, Magma, Cividis, Blue-Red, Purple-Pink, or Electromagnetic Spectrum.</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="text-indigo-400 mr-2">•</span>
+                                <span><strong>Table Selection Mode:</strong> Toggle row selection to filter generations.</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="text-indigo-400 mr-2">•</span>
+                                <span><strong>Hover Effect:</strong> Enable/disable interactive tooltips.</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="text-indigo-400 mr-2">•</span>
+                                <span><strong>Change Scale:</strong> Switch between size, training, and test-based scaling.</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="text-indigo-400 mr-2">•</span>
+                                <span><strong>Hide Symbolic Expression:</strong> Simplify plot labels by removing symbolic expressions.</span>
+                            </li>
+                        </ul>
+                    </div>
+                    
+                    <div id="tab-config" class="tab-pane bg-[#1e2837]/40 rounded-xl p-6 border border-indigo-500/10 hidden">
+                        <ul class="space-y-3 text-gray-300">
+                            <li class="flex items-start">
+                                <span class="text-indigo-400 mr-2">•</span>
+                                <span>First six columns are required.</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="text-indigo-400 mr-2">•</span>
+                                <span>Remaining columns are optional and disabled by default.</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="text-indigo-400 mr-2">•</span>
+                                <span>Use <strong>"Toggle All"</strong> and <strong>"Confirm"</strong> to apply changes.</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Main App (Hidden Initially) -->
+        <div id="main-app" class="hidden">
+            <!-- Navigation Tabs -->
+            <div class="flex space-x-2 bg-[#1e2837]/50 p-2 rounded-xl mb-6">
+                <button class="main-tab-btn active px-6 py-3 rounded-lg font-medium transition-all duration-300" data-maintab="visualization">Visualization</button>
+                <button class="main-tab-btn px-6 py-3 rounded-lg font-medium transition-all duration-300" data-maintab="statistics">Statistics</button>
+                <button class="main-tab-btn px-6 py-3 rounded-lg font-medium transition-all duration-300" data-maintab="reduction">Dimensionality Reduction</button>
+                <button class="main-tab-btn px-6 py-3 rounded-lg font-medium transition-all duration-300" data-maintab="columns">Column Configuration</button>
+            </div>
+            
+            <!-- Visualization Tab -->
+            <div id="main-visualization" class="main-tab-pane">
+                <h2 class="text-3xl font-bold mb-6">Visualization</h2>
+                
+                <div class="grid grid-cols-12 gap-6">
+                    <!-- Legend Column -->
+                    <div id="legend-column" class="col-span-2">
+                        <div class="bg-[#1e2837]/60 rounded-xl p-4 border border-indigo-500/10">
+                            <h3 class="text-lg font-bold mb-4 text-indigo-300">Legend Table</h3>
+                            <div id="legend-container" class="space-y-2 max-h-96 overflow-y-auto"></div>
+                        </div>
+                    </div>
+                    
+                    <!-- Main Plot Column -->
+                    <div id="plot-column" class="col-span-7">
+                        <div class="bg-[#1e2837]/60 rounded-xl p-6 border border-indigo-500/10">
+                            <h3 class="text-lg font-bold mb-4 text-white">2D VISUALIZATION</h3>
+                            <div id="main-plot" class="w-full h-[600px] bg-[#0f1419] rounded-lg"></div>
+                            
+                            <div class="grid grid-cols-2 gap-4 mt-4">
+                                <button id="toggle-animation" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2 px-4 rounded-lg transition-all duration-300">
+                                    Show Animation
+                                </button>
+                                <button id="toggle-evolution" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2 px-4 rounded-lg transition-all duration-300">
+                                    Show Evolution
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Convergence Column -->
+                    <div id="convergence-column" class="col-span-3">
+                        <div class="bg-[#1e2837]/60 rounded-xl p-6 border border-indigo-500/10">
+                            <h3 class="text-lg font-bold mb-4 text-white">CONVERGENCE PLOT</h3>
+                            <div id="convergence-plot" class="w-full h-[600px] bg-[#0f1419] rounded-lg flex items-center justify-center text-gray-500">
+                                <div class="text-center">
+                                    <p class="text-xl font-bold">CONVERGENCE</p>
+                                    <p class="text-xl font-bold">PLOT</p>
+                                    <p class="text-sm mt-4">Requires Training & IsBest data</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Statistics Tab -->
+            <div id="main-statistics" class="main-tab-pane hidden">
+                <h2 class="text-3xl font-bold mb-6">Statistics</h2>
+                <div class="bg-[#1e2837]/40 rounded-xl p-8 border border-indigo-500/10">
+                    <p class="text-gray-400 text-center">Statistics will be displayed here after data is loaded.</p>
+                </div>
+            </div>
+            
+            <!-- Dimensionality Reduction Tab -->
+            <div id="main-reduction" class="main-tab-pane hidden">
+                <h2 class="text-3xl font-bold mb-6">Dimensionality Reduction</h2>
+                <div class="bg-[#1e2837]/40 rounded-xl p-8 border border-indigo-500/10">
+                    <p class="text-gray-400 text-center">Dimensionality reduction tools will be available here.</p>
+                </div>
+            </div>
+            
+            <!-- Column Configuration Tab -->
+            <div id="main-columns" class="main-tab-pane hidden">
+                <h2 class="text-3xl font-bold mb-6">Column Configuration</h2>
+                <div class="bg-[#1e2837]/40 rounded-xl p-8 border border-indigo-500/10">
+                    <p class="text-lg text-indigo-300 mb-6">Edit Columns From CSV File</p>
+                    <p class="text-gray-400 mb-8">Select the columns you want <strong>by clicking</strong> on them.</p>
+                    
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead class="bg-indigo-900/30">
+                                <tr>
+                                    <th class="px-6 py-3 text-indigo-300 font-semibold">Data</th>
+                                    <th class="px-6 py-3 text-indigo-300 font-semibold">CSV Column</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-indigo-500/10">
+                                <tr class="hover:bg-indigo-500/5 cursor-pointer">
+                                    <td class="px-6 py-3 text-gray-300">Component 1</td>
+                                    <td class="px-6 py-3 text-gray-300">0</td>
+                                </tr>
+                                <tr class="bg-indigo-500/10 hover:bg-indigo-500/20 cursor-pointer">
+                                    <td class="px-6 py-3 text-indigo-300 font-medium">Component 2</td>
+                                    <td class="px-6 py-3 text-indigo-300 font-medium">1</td>
+                                </tr>
+                                <tr class="hover:bg-indigo-500/5 cursor-pointer">
+                                    <td class="px-6 py-3 text-gray-300">Generation</td>
+                                    <td class="px-6 py-3 text-gray-300">2</td>
+                                </tr>
+                                <tr class="opacity-50">
+                                    <td class="px-6 py-3 text-gray-500">GBest</td>
+                                    <td class="px-6 py-3 text-red-400">✗</td>
+                                </tr>
+                                <tr class="opacity-50">
+                                    <td class="px-6 py-3 text-gray-500">Training</td>
+                                    <td class="px-6 py-3 text-red-400">✗</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <div class="flex gap-4 mt-6">
+                        <button class="flex-1 bg-gray-700 hover:bg-gray-600 text-white font-semibold py-3 px-6 rounded-lg transition-all duration-300">
+                            Toggle All
+                        </button>
+                        <button class="flex-1 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white font-semibold py-3 px-6 rounded-lg transition-all duration-300">
+                            Confirm
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+</body>
+</html>

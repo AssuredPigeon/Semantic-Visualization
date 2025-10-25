@@ -1,119 +1,435 @@
-html, body {
-    height: 100%; /* Asegura que el body ocupe toda la altura de la ventana */
-    margin: 0; /* Elimina márgenes predeterminados */
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+    width: 8px;
 }
 
-body {
-    display: flex; /* Mantén el flexbox para la disposición de los elementos */
-    align-items: flex-start;
-    justify-content: flex-start;
-    flex-direction: column;
-    margin: 0;
-    padding: 0;
+::-webkit-scrollbar-track {
+    background: rgba(31, 41, 55, 0.5);
+    border-radius: 4px;
 }
 
-#bg-body {
-    background-image: 
-        linear-gradient(135deg, rgba(226,231,235,0.6) 0%, rgba(152,207,247,0.6) 100%),
-        url('/static/images/GraficaBG.png');
-    background-size: cover;
-    background-position: center;
-    background-repeat: no-repeat;
+::-webkit-scrollbar-thumb {
+    background: rgba(99, 102, 241, 0.5);
+    border-radius: 4px;
 }
 
-.upload-icon {
-    background-image: url('/static/images/Carpeta.png');
-    background-size: contain;
-    background-repeat: no-repeat;
-    background-position: center;
+::-webkit-scrollbar-thumb:hover {
+    background: rgba(99, 102, 241, 0.7);
 }
 
-        .upload-area.has-file {
-            border-color: #22c55e;
-            background-color: #f0fdf4;
-        }
-        
-        .legend-color.generation { background-color: #3b82f6; }
-        .legend-color.best { background-color: #22c55e; }
-        .legend-color.fitness { background-color: #f97316; }
-        
-        .fade-in {
-            animation: fadeIn 0.3s ease-in;
-        }
-        
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(10px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
+/* Tab Buttons */
+.tab-btn {
+    color: #9ca3af;
+    background-color: transparent;
+}
 
-        /* Pantalla de Subida */
-        .upload-section {
-            max-width: 600px;
-            margin: 0 auto;
-            text-align: center;
-            padding: 40px 20px;
-        }
+.tab-btn:hover {
+    background-color: rgba(99, 102, 241, 0.1);
+    color: #c7d2fe;
+}
 
-        .upload-instructions {
-            font-size: 1.1rem;
-            color: rgba(255,255,255,0.8);
-            margin-bottom: 40px;
-            line-height: 1.6;
-        }
+.tab-btn.active {
+    background: linear-gradient(135deg, rgba(99, 102, 241, 0.2), rgba(79, 70, 229, 0.2));
+    color: #818cf8;
+    border: 1px solid rgba(99, 102, 241, 0.3);
+}
 
-        .upload-area {
-            border: 3px dashed #041C2E;
-            border-radius: 20px;
-            padding: 60px 40px;
-            margin: 40px 0;
-            background: #40586A;
-            transition: all 0.3s ease;
-            cursor: pointer;
-        }
+/* Main Tab Buttons */
+.main-tab-btn {
+    color: #9ca3af;
+    background-color: transparent;
+}
 
-        .upload-area:hover {
-            border-color: #244D6A;
-            background: #6D889C;
-        }
+.main-tab-btn:hover {
+    background-color: rgba(99, 102, 241, 0.1);
+    color: #c7d2fe;
+}
 
-        .upload-area.dragover {
-            border-color: #9c27b0;
-            background: rgba(156, 39, 176, 0.1);
-        }
+.main-tab-btn.active {
+    background: linear-gradient(135deg, rgba(99, 102, 241, 0.2), rgba(79, 70, 229, 0.2));
+    color: #818cf8;
+    border: 1px solid rgba(99, 102, 241, 0.3);
+}
 
-        .upload-icon {
-            font-size: 4rem;
-            color: #64ffda;
-            margin-bottom: 20px;
-        }
+/* File Input Styling */
+input[type="file"]::file-selector-button {
+    background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+    color: white;
+    border: none;
+    padding: 0.5rem 1rem;
+    border-radius: 0.5rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
 
-        .file-input {
-            display: none;
-        }
+input[type="file"]::file-selector-button:hover {
+    background: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%);
+    transform: translateY(-1px);
+}
 
-        .file-preview {
-            margin: 20px 0;
-            padding: 20px;
-            background: rgba(255,255,255,0.05);
-            border-radius: 10px;
-            display: none;
-        }
+/* Range Slider */
+input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    background: linear-gradient(90deg, #6366f1 0%, #8b5cf6 100%);
+    outline: none;
+    border-radius: 1rem;
+}
 
-        .validation-message {
-            padding: 15px;
-            border-radius: 10px;
-            margin: 20px 0;
-            display: none;
-        }
+input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 20px;
+    height: 20px;
+    background: white;
+    border: 2px solid #6366f1;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
 
-        .validation-message.success {
-            background: rgba(76, 175, 80, 0.2);
-            border: 1px solid #4caf50;
-            color: #4caf50;
-        }
+input[type="range"]::-webkit-slider-thumb:hover {
+    transform: scale(1.2);
+    box-shadow: 0 0 10px rgba(99, 102, 241, 0.5);
+}
 
-        .validation-message.error {
-            background: rgba(244, 67, 54, 0.2);
-            border: 1px solid #f44336;
-            color: #f44336;
-        }
+input[type="range"]::-moz-range-thumb {
+    width: 20px;
+    height: 20px;
+    background: white;
+    border: 2px solid #6366f1;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+input[type="range"]::-moz-range-thumb:hover {
+    transform: scale(1.2);
+    box-shadow: 0 0 10px rgba(99, 102, 241, 0.5);
+}
+
+/* Checkbox Styling */
+input[type="checkbox"] {
+    accent-color: #6366f1;
+    cursor: pointer;
+}
+
+/* Radio Button Styling */
+input[type="radio"] {
+    accent-color: #6366f1;
+    cursor: pointer;
+}
+
+/* Select Dropdown */
+select {
+    cursor: pointer;
+}
+
+select:focus {
+    border-color: #6366f1;
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+}
+
+/* Legend Item Styling */
+.legend-item {
+    display: flex;
+    align-items: center;
+    padding: 0.5rem;
+    border-radius: 0.5rem;
+    transition: background-color 0.2s ease;
+}
+
+.legend-item:hover {
+    background-color: rgba(99, 102, 241, 0.1);
+}
+
+.legend-icon {
+    min-width: 24px;
+    text-align: center;
+    margin-right: 0.5rem;
+    font-weight: bold;
+    font-size: 1.1rem;
+}
+
+.legend-label {
+    color: #c7d2fe;
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+/* Metric Cards */
+.metric-card {
+    background: linear-gradient(135deg, #394E7B, #4A46A8);
+    padding: 1rem;
+    border-radius: 0.75rem;
+    font-weight: bold;
+    transition: all 0.2s ease-in-out;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+.metric-card:hover {
+    transform: scale(1.05);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+/* Animation Keyframes */
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.fade-in {
+    animation: fadeIn 0.5s ease-out;
+}
+
+/* Progress Bar */
+.progress-bar {
+    background: linear-gradient(90deg, #6366f1 0%, #8b5cf6 100%);
+    height: 8px;
+    border-radius: 4px;
+    transition: width 0.3s ease;
+}
+
+/* Loading Spinner */
+.spinner {
+    border: 3px solid rgba(99, 102, 241, 0.1);
+    border-top-color: #6366f1;
+    border-radius: 50%;
+    width: 40px;
+    height: 40px;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* Alert Styles */
+.alert {
+    padding: 1rem;
+    border-radius: 0.5rem;
+    border-left: 4px solid;
+    margin-bottom: 1rem;
+}
+
+.alert-info {
+    background-color: rgba(6, 157, 212, 0.1);
+    border-color: #67D2F9;
+    color: #67e8f9;
+}
+
+.alert-success {
+    background-color: rgba(16, 185, 129, 0.1);
+    border-color: #10b981;
+    color: #34d399;
+}
+
+.alert-warning {
+    background-color: rgba(245, 158, 11, 0.1);
+    border-color: #f59e0b;
+    color: #fbbf24;
+}
+
+.alert-error {
+    background-color: rgba(239, 68, 68, 0.1);
+    border-color: #ef4444;
+    color: #f87171;
+}
+
+/* Table Styling */
+table {
+    border-collapse: collapse;
+}
+
+thead tr {
+    background-color: rgba(99, 102, 241, 0.1);
+}
+
+tbody tr {
+    transition: background-color 0.2s ease;
+}
+
+tbody tr:hover {
+    background-color: rgba(99, 102, 241, 0.05);
+}
+
+/* Button Variants */
+.btn-primary {
+    background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+    color: white;
+    font-weight: 600;
+    padding: 0.75rem 1.5rem;
+    border-radius: 0.75rem;
+    border: none;
+    box-shadow: 0 4px 14px 0 rgba(99, 102, 241, 0.4);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    cursor: pointer;
+}
+
+.btn-primary:hover {
+    background: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%);
+    box-shadow: 0 6px 20px 0 rgba(99, 102, 241, 0.6);
+    transform: translateY(-2px);
+}
+
+.btn-primary:active {
+    transform: translateY(0);
+    box-shadow: 0 2px 8px 0 rgba(99, 102, 241, 0.4);
+}
+
+.btn-secondary {
+    background: rgba(55, 65, 81, 1);
+    color: white;
+    font-weight: 600;
+    padding: 0.75rem 1.5rem;
+    border-radius: 0.75rem;
+    border: 1px solid rgba(107, 114, 128, 1);
+    transition: all 0.3s ease;
+    cursor: pointer;
+}
+
+.btn-secondary:hover {
+    background: rgba(75, 85, 99, 1);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+/* Card Styling */
+.card {
+    background: rgba(30, 40, 55, 0.6);
+    border-radius: 0.75rem;
+    padding: 1.5rem;
+    border: 1px solid rgba(99, 102, 241, 0.1);
+    transition: all 0.3s ease;
+}
+
+.card:hover {
+    border-color: rgba(99, 102, 241, 0.3);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+}
+
+/* Tooltip */
+.tooltip {
+    position: relative;
+    display: inline-block;
+}
+
+.tooltip .tooltiptext {
+    visibility: hidden;
+    background-color: rgba(31, 41, 55, 0.95);
+    color: #fff;
+    text-align: center;
+    border-radius: 6px;
+    padding: 8px 12px;
+    position: absolute;
+    z-index: 1000;
+    bottom: 125%;
+    left: 50%;
+    transform: translateX(-50%);
+    opacity: 0;
+    transition: opacity 0.3s;
+    font-size: 0.875rem;
+    white-space: nowrap;
+    border: 1px solid rgba(99, 102, 241, 0.3);
+}
+
+.tooltip:hover .tooltiptext {
+    visibility: visible;
+    opacity: 1;
+}
+
+/* Badge */
+.badge {
+    display: inline-block;
+    padding: 0.25rem 0.75rem;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.badge-primary {
+    background-color: rgba(99, 102, 241, 0.2);
+    color: #818cf8;
+}
+
+.badge-success {
+    background-color: rgba(16, 185, 129, 0.2);
+    color: #34d399;
+}
+
+.badge-warning {
+    background-color: rgba(245, 158, 11, 0.2);
+    color: #fbbf24;
+}
+
+.badge-error {
+    background-color: rgba(239, 68, 68, 0.2);
+    color: #f87171;
+}
+
+/* Divider */
+.divider {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(99, 102, 241, 0.3), transparent);
+    margin: 1.5rem 0;
+}
+
+/* Glass Effect */
+.glass {
+    background: rgba(30, 40, 55, 0.4);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(99, 102, 241, 0.1);
+}
+
+/* Smooth Transitions */
+* {
+    transition-property: background-color, border-color, color, fill, stroke, opacity, box-shadow, transform;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    transition-duration: 150ms;
+}
+
+.main-tab-btn {
+    transition: all 0.3s ease;
+}
+
+.main-tab-btn.active {
+    background: linear-gradient(to right, #4f46e5, #6366f1) !important;
+    color: white !important;
+}
+
+.main-tab-btn:not(.active) {
+    background: transparent;
+    color: #9ca3af;
+}
+
+.main-tab-btn:not(.active):hover {
+    background: rgba(79, 70, 229, 0.1);
+    color: #e0e7ff;
+}
+
+.nsewdrag {
+    cursor: crosshair !important;
+}
+
+.hoverlayer .hovertext {
+    transition: none !important;
+}
+
+/* Evitar parpadeo en hover */
+.plotly .hoverlayer {
+    pointer-events: none;
+}
+
+.plotly .nsewdrag {
+    pointer-events: all;
+}

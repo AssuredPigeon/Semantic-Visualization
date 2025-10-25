@@ -1,487 +1,248 @@
+<!-- index.html
+  /*<one line to give the program's name and a brief idea of what it does.>
+    Copyright (C) 2020 Diana Sarai Hernandez Fierro, Jose Manuel Muñoz Contreras, Leonardo Trujillo
+
+    This program is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+     This program is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU Affero General Public License
+    along with this program.  If not, see <http://www.gnu.org/licenses/>.-->
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
-  <title>Plot Best Value from Each Generation</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GSGP Semantic Visualization</title>
 
-  <!-- Plotly.js -->
-  <script src="https://cdn.plot.ly/plotly-1.58.5.min.js"></script>
-  <!-- Tailwindcss -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- KaTeX -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/katex.min.css">
-  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/katex.min.js"></script>
-  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/contrib/auto-render.min.js" 
-    onload="renderMathInElement(document.body);"></script>
-
+    <!-- Plotly.js -->
+    <script src="https://cdn.plot.ly/plotly-1.58.5.min.js"></script>
+    <!-- Tailwindcss -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- KaTeX -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/katex.min.css">
+    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/katex.min.js"></script>
+    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/contrib/auto-render.min.js" 
+        onload="renderMathInElement(document.body);"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
 </head>
-<body class="min-h-screen bg-gradient-to-b from-[rgba(226,231,235,0.6)] to-[rgba(152,207,247,0.6)]">
-
-    <!-- Modal Simple -->
-    <div id="modal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
-        <div class="bg-white rounded-lg p-6 max-w-md w-full mx-4">
-            <div class="flex items-center justify-between mb-4">
-                <div class="flex items-center gap-3">
-                    <div id="modalIcon" class="text-3xl"></div>
-                    <h3 id="modalTitle" class="text-lg font-bold"></h3>
-                </div>
-                <button onclick="closeModal()" class="text-gray-500 hover:text-gray-700 text-2xl">&times;</button>
-            </div>
-            <p id="modalMessage" class="text-gray-700 mb-6"></p>
-            <button onclick="closeModal()" class="w-full bg-[#2C4A5E] text-white font-semibold py-2 px-4 rounded-md hover:bg-[#1a3a52]">
-                Aceptar
-            </button>
-        </div>
-    </div>
-
-    <!-- Header -->
-    <div class="bg-[#073251] fixed top-0 left-0 right-0 h-12 sm:h-14 md:h-16 flex items-center px-3 sm:px-4 md:px-6 z-50 py-6 sm:py-8 md:py-10 shadow-xl">
-        <h1 class="text-xl sm:text-2xl md:text-3xl lg:text-4xl xl:text-5xl font-bold text-white" >GSGP VISUALIZATION</h1>
-    </div> 
-
-<!-- Main Content -->
-<div class="flex flex-col md:flex-row h-screen w-screen overflow-hidden bg-gradient-to-b from-gray-200 to-blue-200">
-
-    <!-- Columna Izquierda -->
-    <div class="bg-[#B6C4CD] bg-opacity-95 shadow-2xl p-4 md:p-6 w-full md:w-[320px] overflow-y-auto">
-        <!-- Pantalla de Subida -->
-        <div class="screen">
-            <div class="upload-section">
-                
-                <!-- Area de Carga de Archivo -->
-                <div class="mb-3">
-                    <div class="upload-area bg-[#395A73] border-2 border-dashed border-[#052238] hover:border-[#244D6A] rounded-lg p-3 text-center cursor-pointer hover:bg-[#6D889C] transition-all" 
-                        onclick="document.getElementById('fileInput').click()">
-                        
-                        <!-- Imagen de carpeta más pequeña -->
-                        <div class="upload-icon w-12 h-12 mx-auto mb-2"></div>
-                        
-                        <!-- Texto más compacto -->
-                        <p class="text-white font-medium mb-1 text-xs">Arrastra tu archivo aquí o haz clic para seleccionar</p>
-                        <p class="text-white/60 text-[10px]">Formatos: CSV, FITS (máx. 50MB)</p>
-                        
-                    </div>
-                    <input type="file" id="fileInput" class="hidden" accept=".csv,.fits" onchange="handleFileSelect(event)">
-                </div>
-                
-                <!-- Linea de separación -->
-                <div class="border-t-2 border-gray-700 my-3"></div>
-
-                <!-- Título de la sección -->
-                <h2 class="text-[#031623] font-bold text-lg mb-3">VISUALIZATION:</h2>
-
-                <!-- Dropdown 1: Generación -->
-                <div class="mb-2">
-                    <label class="block text-[#031623] font-medium mb-1 text-xs italic">Label by:</label>
-                    <select class="w-full rounded-md bg-[#395A73] text-white px-3 py-2 text-sm font-semibold appearance-none cursor-pointer border-none focus:ring-2 focus:ring-white/30 focus:outline-none"
-                            style="background-image: url('data:image/svg+xml;charset=UTF-8,%3csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27white%27%3e%3cpath d=%27M7 10l5 5 5-5z%27/%3e%3c/svg%3e'); background-repeat: no-repeat; background-position: right 0.5rem center; background-size: 1.2em 1.2em;">
-                        <option value="gen1">Generation 1</option>
-                        <option value="gen2">Generation 2</option>
-                        <option value="gen3">Generation 3</option>
-                    </select>
-                </div>
-
-                <!-- Dropdown 2: Color -->
-                <div class="mb-2">
-                    <label class="block text-[#031623] font-medium mb-1 text-xs italic">Color by:</label>
-                    <select class="w-full rounded-md bg-[#395A73] text-white px-3 py-2 text-sm font-semibold appearance-none cursor-pointer border-none focus:ring-2 focus:ring-white/30 focus:outline-none"
-                            style="background-image: url('data:image/svg+xml;charset=UTF-8,%3csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27white%27%3e%3cpath d=%27M7 10l5 5 5-5z%27/%3e%3c/svg%3e'); background-repeat: no-repeat; background-position: right 0.5rem center; background-size: 1.2em 1.2em;">
-                        <option value="isbest">IsBest</option>
-                        <option value="gen">Generation</option>
-                        <option value="fitness">Fitness</option>
-                    </select>
-                </div>
-
-                <!-- Dropdown 3: Método de Reducción -->
-                <div class="mb-2">
-                    <label class="block text-[#031623] font-medium mb-1 text-xs italic">Reduction Method:</label>
-                    <select class="w-full rounded-md bg-[#395A73] text-white px-3 py-2 text-sm font-semibold appearance-none cursor-pointer border-none focus:ring-2 focus:ring-white/30 focus:outline-none"
-                            style="background-image: url('data:image/svg+xml;charset=UTF-8,%3csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27white%27%3e%3cpath d=%27M7 10l5 5 5-5z%27/%3e%3c/svg%3e'); background-repeat: no-repeat; background-position: right 0.5rem center; background-size: 1.2em 1.2em;">
-                        <option value="pca">PCA</option>
-                        <option value="tsne">t-SNE</option>
-                        <option value="umap">UMAP</option>
-                    </select>
-                </div>
-
-                <!-- Mensajes de Validación -->
-                <div class="validation-message text-white text-xs" id="validationMessage"></div>
-                
-                <!-- Vista Previa del Archivo -->
-                <!-- <div class="file-preview mt-3" id="filePreview" style="display: none;">
-                    <h3 class="text-white font-semibold mb-2 text-xs">Vista previa del archivo:</h3>
-                    <div id="previewContent" class="bg-white/10 rounded-lg p-2 text-white text-[10px]"></div>
-                </div>-->
-            </div>
-        </div>
-    </div>
-
-    <!-- Columna Central -->
-    <div class="bg-[#E2E7EB] bg-opacity-95 shadow-2xl p-4 md:p-6 flex-1 overflow-y-auto">
-        <div id="plotDiv" style="width:100%;height:600px;"></div>
-    </div>
-
-    <!-- Columna Derecha -->
-    <div class="bg-[#B6C4CD] bg-opacity-95 shadow-2xl p-4 w-full md:w-[270px] overflow-y-auto">
-        
-        <!-- CONTROLS Section -->
-        <div class="mb-4 md:relative md:top-20">
-            <h2 class="text-[#1a3a52] font-bold text-lg mb-3 italic">CONTROLS</h2>
+<body class="bg-gradient-to-br from-[#0f1419] via-[#1a2332] to-[#1e2837] min-h-screen text-white">
+    <aside class="fixed left-0 top-0 h-full w-60 bg-gradient-to-b from-[#1a2332] to-[#0f1419] shadow-2xl border-r border-indigo-500/10 overflow-y-auto z-50">
+        <div class="p-6">
+            <h3 class="text-lg font-semibold text-indigo-400 mt-8 mb-4">Visualization Controls</h3>
             
-            <!-- Botones Play y Show All -->
-            <div class="flex gap-2 mb-4">
-                <button class="flex-1 bg-[#2C4A5E] text-white font-semibold py-2 px-4 rounded-md hover:bg-[#1a3a52] transition-colors">
-                    Play
-                </button>
-                <button class="flex-1 bg-[#2C4A5E] text-white font-semibold py-2 px-4 rounded-md hover:bg-[#1a3a52] transition-colors">
-                    Show All
-                </button>
+            <!-- Reduction Method -->
+            <div class="items-center">
+                <h4 class="text-sm font-semibold text-indigo-300 border-b border-indigo-500/20 pb-2 mt-5">Reduction Method</h4>
+                <input type="range" id="reduction-method" min="0" max="4" value="0" class="w-full mt-4 h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-indigo-600">
+                <span id="m-reduction" class="flex  bg-white text-[#2C4A5E] font-bold rounded p-1 mt-2 text-sm min-w-[50px] text-center">None</span>
             </div>
+
+            <!-- Paleta de colores -->
+            <div class="space-y-4">
+                <h4 class="text-sm font-semibold text-indigo-300 border-b border-indigo-500/20 pb-2 mt-5">Color Palette</h4>
+                <select id="color-palette" class="w-full bg-[#1e2837] border border-indigo-500/30 rounded-lg px-4 py-2 text-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <option value="viridis">Viridis</option>
+                    <option value="plasma">Plasma</option>
+                    <option value="inferno">Inferno</option>
+                    <option value="magma">Magma</option>
+                    <option value="cividis">Cividis</option>
+                    <option value="blue-red">Blue-Red</option>
+                    <option value="purple-pink">Purple-Pink</option>
+                    <option value="spectrum" selected>Spectrum</option>
+                </select>            
+            </div>
+
+            <!-- Checkboxes -->
+            <div class="space-y-3">
+                <h4 class="text-sm font-semibold text-indigo-300 border-b border-indigo-500/20 pb-2 mt-5">Status</h4>
+                    
+                <label class="flex items-center space-x-3 cursor-pointer">
+                    <input type="checkbox" id="table-selection" class="w-4 h-4 rounded text-indigo-600">
+                    <span class="text-gray-300 text-sm">Table Selection Mode</span>
+                </label>
+                    
+                <label class="flex items-center space-x-3 cursor-pointer">
+                    <input type="checkbox" id="enable-hover" checked class="w-4 h-4 rounded text-indigo-600">
+                    <span class="text-gray-300 text-sm">Enable Hover</span>
+                </label>
+                    
+                <label class="flex items-center space-x-3 cursor-pointer">
+                    <input type="checkbox" id="hide-symbolic" class="w-4 h-4 rounded text-indigo-600">
+                    <span class="text-gray-300 text-sm">Hide Symbolic Model</span>
+                </label>
+            </div>   
             
-            <!-- Slider de generación -->
-            <div class="mb-3">
-                <label class="block text-[#1a3a52] text-sm font-medium mb-2 italic">Show up to generation:</label>
-                <div class="flex items-center gap-3">
-                    <input type="range" id="myRange" min="0" max="200" value="0" step="10"  
-                        class="flex-1 h-2 bg-[#052942] border-2  border-[#073556] rounded-lg appearance-none cursor-pointer accent-[#fff]">
-                    <span id="myValue" class="bg-white text-[#2C4A5E] font-bold px-3 py-1 rounded text-sm min-w-[50px] text-center">0</span>
+            <!-- Scale Slider -->
+            <div class="space-y-2 mt-5">
+                <h4 class="text-sm font-semibold text-indigo-300 border-b border-indigo-500/20 pb-2">Change Scale</h4>
+                <input type="range" id="scale-slider" min="0" max="100" value="50" class="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-indigo-600">
+                <div class="flex justify-between text-xs text-gray-400">
+                    <span>0.0</span>
+                    <span>0.5</span>
+                    <span>1.0</span>
                 </div>
-            </div>
-            
-            <!-- Botones adicionales -->
-            <button class="w-full bg-[#2C4A5E] text-white font-semibold py-2 px-4 rounded-md hover:bg-[#1a3a52] transition-colors mb-2">
-                Evolution of Best<br>Solution
+            </div>       
+
+            <button id="reset-btn" class=" mt-5 w-full bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white font-semibold py-2 px-4 rounded-lg transition-all duration-300">
+                Reset to Defaults
             </button>
             
-            <button class="w-full bg-[#2C4A5E] text-white font-semibold py-2 px-4 rounded-md hover:bg-[#1a3a52] transition-colors mb-3">
-                Add Convergence
-            </button>
         </div>
-        
-        <!-- Línea separadora -->
-        <div class="border-t-2 border-[#1a3a52] my-3 md:relative md:top-20 w-full"></div>
-        
-        <!-- LEGEND Section -->
-        <div>
-            <h2 class="text-[#1a3a52] md:relative md:top-20 font-bold text-lg mb-3 italic">LEGEND</h2>
+    </aside>
+
+    <main class="ml-60 p-8">
+
+        <div id="main-app">
+            <!-- Navigation Tabs -->
+            <div class="flex space-x-2 bg-[#1e2837]/50 p-2 rounded-xl mb-4">
+                <button class="main-tab-btn active px-6 py-3 rounded-lg font-medium transition-all duration-300" data-maintab="visualization">Visualization</button>
+                <button class="main-tab-btn px-6 py-3 rounded-lg font-medium transition-all duration-300" data-maintab="statistics">Statistics</button>
+                <button class="main-tab-btn px-6 py-3 rounded-lg font-medium transition-all duration-300" data-maintab="reduction">Dimensionality Reduction</button>
+                <button class="main-tab-btn px-6 py-3 rounded-lg font-medium transition-all duration-300" data-maintab="columns">Column Configuration</button>
+            </div>
             
-            <!-- Tabla de leyenda -->
-            <div class="bg-[#2C4A5E] md:relative md:top-20 rounded-lg overflow-hidden">
-                <!-- Header -->
-                <div class="grid grid-cols-2 bg-[#2C4A5E] text-white font-semibold text-sm">
-                    <div class="p-2 text-center border-r border-[#4A6B7C] italic">Item</div>
-                    <div class="p-2 text-center italic">Symbol</div>
+            <!-- Visualization Tab -->
+            <div id="main-visualization" class="main-tab-pane">
+                
+                <div class="grid grid-cols-12 gap-4">
+                    <!-- Legend Column -->
+                    <div id="legend-column" class="col-span-2">
+                        <div class="bg-[#1e2837]/60 rounded-xl p-4 border border-indigo-500/10">
+                            <div id="legend-container" class="space-y-2 max-h-96 overflow-y-auto"></div>
+                        </div>
+                    </div>
+                    
+                    <!-- Main Plot Column -->
+                    <div id="plot-column" class="col-span-7 ">
+                            <div id="main-plot" class="w-full h-[450px] bg-[#0f1419] rounded-lg"></div>
+                    </div>     
+
+                    <!-- Controls Column -->   
+                    <div id="controls-column" class="col-span-3 bg-[#1e2837]/60 rounded-xl p-4 border border-indigo-500/10">
+                                <h4 class="font-bold text-indigo-400 mb-2 pb-1 border-b border-indigo-500/30 uppercase tracking-wider">Controls</h4>                            
+                        <div class="grid grid-cols-2 gap-4 mt-4 ">
+                                <button id="playButton" class="flex-1 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white font-semibold py-2 px-4 rounded-lg transition-all duration-300">
+                                    Play
+                                </button>
+                                <button id="showAllButton" class="flex-1 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white font-semibold py-2 px-4 rounded-lg transition-all duration-300">
+                                    Show All
+                                </button>
+                            </div>
+                            
+                            <!-- Slider de generaciÃ³n -->
+                            <div class="mb-3">
+                                <label class="block text-white mt-4 text-sm font-medium mb-2 italic">Show up to generation:</label>
+                                <div class="flex items-center gap-3">
+                                    <input type="range" id="myRange" min="0" max="200" value="0" step="10"  
+                                        class="flex-1 h-2 bg-[#052942] border-2 border-indigo-500 rounded-lg appearance-none cursor-pointer accent-[#fff]">
+                                    <span id="myValue" class="bg-white text-[#2C4A5E] font-bold px-3 py-1 rounded text-sm min-w-[50px] text-center">0</span>
+                                </div>
+                            </div>
+                            
+                            <!-- Botones adicionales -->
+                            <button id="evolutionButton" class="w-full bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white font-semibold py-2 px-4 rounded-lg transition-all duration-300">
+                                Evolution of Best<br>Solution
+                            </button>
+                            
+                            <button id="convergenceButton" class="w-full bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white font-semibold py-2 px-4 rounded-lg transition-all duration-300 mt-2">
+                                Add Convergence
+                            </button>
+                            </div>
+                    </div>
                 </div>
                 
-                <!-- Filas de la tabla -->
-                <div class="grid grid-cols-2 text-white text-xs">
-                    <!-- Target Value -->
-                    <div class="p-2 bg-[#4A6B7C] border-b border-[#2C4A5E] border-r border-[#2C4A5E]">Target Value</div>
-                    <div class="p-2 bg-[#4A6B7C] border-b border-[#2C4A5E] text-center">
-                        <span class="text-xl">★</span>
+                <!-- Convergence Plot -->
+                <div id="convergence-column" class="hidden mt-8">
+                    <div class="max-w-4xl mx-auto">
+                        <div id="convergenceDiv" class="w-[650px] h-[450px] bg-[#0f1419] ml-20 rounded-lg"></div>
                     </div>
-                    
-                    <!-- Initial Population -->
-                    <div class="p-2 bg-[#6B8A9E] border-b border-[#2C4A5E] border-r border-[#2C4A5E]">Initial Population</div>
-                    <div class="p-2 bg-[#6B8A9E] border-b border-[#2C4A5E] text-center">
-                        <span class="text-xl">●</span>
-                    </div>
-                    
-                    <!-- Random Trees -->
-                    <div class="p-2 bg-[#8BA3B3] border-b border-[#2C4A5E] border-r border-[#2C4A5E]">Random Trees</div>
-                    <div class="p-2 bg-[#8BA3B3] border-b border-[#2C4A5E] text-center">
-                        <span class="text-xl">▼</span>
-                    </div>
-                    
-                    <!-- Generaciones (Gen 10 a Gen 70) -->
-                    <div class="p-2 bg-[#9BB3C3] border-b border-[#2C4A5E] border-r border-[#2C4A5E]">Gen 10</div>
-                    <div class="p-2 bg-[#9BB3C3] border-b border-[#2C4A5E]"></div>
-                    
-                    <div class="p-2 bg-[#AAC0CE] border-b border-[#2C4A5E] border-r border-[#2C4A5E]">Gen 20</div>
-                    <div class="p-2 bg-[#AAC0CE] border-b border-[#2C4A5E]"></div>
-                    
-                    <div class="p-2 bg-[#B5CAD6] border-b border-[#2C4A5E] border-r border-[#2C4A5E]">Gen 30</div>
-                    <div class="p-2 bg-[#B5CAD6] border-b border-[#2C4A5E]"></div>
-                    
-                    <div class="p-2 bg-[#BFD3DD] border-b border-[#2C4A5E] border-r border-[#2C4A5E]">Gen 40</div>
-                    <div class="p-2 bg-[#BFD3DD] border-b border-[#2C4A5E]"></div>
-                    
-                    <div class="p-2 bg-[#C8DBE4] border-b border-[#2C4A5E] border-r border-[#2C4A5E]">Gen 50</div>
-                    <div class="p-2 bg-[#C8DBE4] border-b border-[#2C4A5E]"></div>
-                    
-                    <div class="p-2 bg-[#D1E3EB] border-b border-[#2C4A5E] border-r border-[#2C4A5E]">Gen 60</div>
-                    <div class="p-2 bg-[#D1E3EB] border-b border-[#2C4A5E]"></div>
-                    
-                    <div class="p-2 bg-[#DAEBF2] border-r border-[#2C4A5E]">Gen 70</div>
-                    <div class="p-2 bg-[#DAEBF2]"></div>
+                </div>
                 </div>
             </div>
-        </div> 
-    </div>
-</div>
+            
+            <!-- Statistics Tab -->
+            <div id="main-statistics" class="main-tab-pane hidden">
+                <h2 class="text-3xl font-bold mb-6">Statistics</h2>
+                <div class="bg-[#1e2837]/40 rounded-xl p-8 border border-indigo-500/10">
+                    <p class="text-gray-400 text-center">Statistics will be displayed here after data is loaded.</p>
+                </div>
+            </div>
+            
+            <!-- Dimensionality Reduction Tab -->
+            <div id="main-reduction" class="main-tab-pane hidden">
+                <h2 class="text-3xl font-bold mb-6">Dimensionality Reduction</h2>
+                <div class="bg-[#1e2837]/40 rounded-xl p-8 border border-indigo-500/10">
+                    <p class="text-gray-400 text-center">Dimensionality reduction tools will be available here.</p>
+                </div>
+            </div>
+            
+            <!-- Column Configuration Tab -->
+            <div id="main-columns" class="main-tab-pane hidden">
+                <h2 class="text-3xl font-bold mb-6">Column Configuration</h2>
+                <div class="bg-[#1e2837]/40 rounded-xl p-8 border border-indigo-500/10">
+                    <p class="text-lg text-indigo-300 mb-6">Edit Columns From CSV File</p>
+                    <p class="text-gray-400 mb-8">Select the columns you want <strong>by clicking</strong> on them.</p>
+                    
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead class="bg-indigo-900/30">
+                                <tr>
+                                    <th class="px-6 py-3 text-indigo-300 font-semibold">Data</th>
+                                    <th class="px-6 py-3 text-indigo-300 font-semibold">CSV Column</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-indigo-500/10">
+                                <tr class="hover:bg-indigo-500/5 cursor-pointer">
+                                    <td class="px-6 py-3 text-gray-300">Component 1</td>
+                                    <td class="px-6 py-3 text-gray-300">0</td>
+                                </tr>
+                                <tr class="bg-indigo-500/10 hover:bg-indigo-500/20 cursor-pointer">
+                                    <td class="px-6 py-3 text-indigo-300 font-medium">Component 2</td>
+                                    <td class="px-6 py-3 text-indigo-300 font-medium">1</td>
+                                </tr>
+                                <tr class="hover:bg-indigo-500/5 cursor-pointer">
+                                    <td class="px-6 py-3 text-gray-300">Generation</td>
+                                    <td class="px-6 py-3 text-gray-300">2</td>
+                                </tr>
+                                <tr class="opacity-50">
+                                    <td class="px-6 py-3 text-gray-500">GBest</td>
+                                    <td class="px-6 py-3 text-red-400">✗</td>
+                                </tr>
+                                <tr class="opacity-50">
+                                    <td class="px-6 py-3 text-gray-500">Training</td>
+                                    <td class="px-6 py-3 text-red-400">✗</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <div class="flex gap-4 mt-6">
+                        <button class="flex-1 bg-gray-700 hover:bg-gray-600 text-white font-semibold py-3 px-6 rounded-lg transition-all duration-300">
+                            Toggle All
+                        </button>
+                        <button class="flex-1 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white font-semibold py-3 px-6 rounded-lg transition-all duration-300">
+                            Confirm
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+    <footer>
+        <div class="text-center text-gray-500 text-sm py-4">
+            &copy; 2020 Diana Sarai Hernandez Fierro, Jose Manuel Muñoz Contreras, Leonardo Trujillo
+        </div>
+    </footer>
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+<script src="{{ url_for('static', filename='js/statistics.js') }}"></script>
+
 </body>
-  <script> 
-    // Slider Script
-    const range = document.getElementById("myRange");
-    const span = document.getElementById("myValue");
-
-    // Actualizar el valor inicial
-    range.addEventListener("input", () => {
-        span.textContent = range.value; // Actualiza el texto del span con el valor del slider
-    });
-
-     // Manejar selección de archivo
-    async function handleFileSelect(event) {
-        const file = event.target.files[0];
-        if (!file) return;
-
-        // Validaciones básicas
-        if (file.size > 50 * 1024 * 1024) {
-            showModal('error', 'Archivo demasiado grande', 'El archivo excede el límite de 50MB.');
-            return;
-        }
-
-        if (!file.name.endsWith('.csv')) {
-            showModal('error', 'Formato no válido', 'Por favor, sube un archivo CSV.');
-            return;
-        }
-
-        // FormData para enviar archivo a Flask
-        const formData = new FormData();
-        formData.append("file", file);
-
-        try {
-            // Llamada a Flask /upload
-            const uploadResponse = await fetch("/upload", {
-                method: "POST",
-                body: formData
-            });
-            const uploadResult = await uploadResponse.json();
-
-            if (!uploadResult.success) {
-                showModal('error', 'Error de carga', uploadResult.error);
-                return;
-            }
-
-            // Obtener método de reducción seleccionado
-            const methodSelect = document.querySelector('select');
-            const method = methodSelect ? methodSelect.value : 'pca';
-
-            // Llamada a Flask /process
-            const processResponse = await fetch("/process", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ method: method })
-            });
-            const processResult = await processResponse.json();
-
-            if (!processResult.success) {
-                showModal('error', 'Error de procesamiento', processResult.error);
-                return;
-            }
-
-            // Obtener datos para graficar
-            const vizResponse = await fetch("/visualize");
-            const vizData = await vizResponse.json();
-
-            if (!vizData.success) {
-                showModal('error', 'Error de visualización', vizData.error);
-                return;
-            }
-
-            // Convertir datos de Flask al formato esperado por processData
-            convertAndProcessFlaskData(vizData, file.name);
-            
-        } catch (error) {
-            showModal('error', 'Error', `Error al procesar: ${error.message}`);
-        }
-    }
-
-    // Nueva función para convertir formato Flask a formato esperado por tu JS
-    function convertAndProcessFlaskData(vizData, filename) {
-        // Construir CSV string desde los datos de Flask
-        let csvLines = [];
-        
-        // Headers
-        csvLines.push('Component1,Component2,Generation,Component1_2,Component2_2,Generation2');
-        
-        // Datos por generación
-        for (const [genKey, points] of Object.entries(vizData.generations)) {
-            const genNumber = genKey.includes('Gen') ? parseInt(genKey.split(' ')[1]) : -1;
-            
-            points.forEach(point => {
-                const line = `${point.x},${point.y},${genNumber},${point.x},${point.y},${genNumber}`;
-                csvLines.push(line);
-            });
-        }
-        
-        const csvData = csvLines.join('\n');
-        
-        // Llamar a tu función existente processData
-        processData(csvData);
-        
-        showModal('success', 'Archivo cargado', `El archivo "${filename}" se ha procesado correctamente.`);
-    }   
-    function showValidationMessage(message, type) {
-            const validationMessage = document.getElementById('validationMessage');
-            validationMessage.textContent = message;
-            validationMessage.className = `validation-message ${type}`;
-            validationMessage.style.display = 'block';
-        }
-
-        function showFilePreview(file) {
-            const filePreview = document.getElementById('filePreview');
-            const previewContent = document.getElementById('previewContent');
-            
-            /*previewContent.innerHTML = `
-                <p><strong>Nombre:</strong> ${file.name}</p>
-                <p><strong>Tamaño:</strong> ${(file.size / 1024 / 1024).toFixed(2)} MB</p>
-                <p><strong>Tipo:</strong> ${file.type || 'Desconocido'}</p>
-                <p style="color: rgba(255,255,255,0.6); font-size: 0.9rem;">Vista previa de datos disponible después del procesamiento</p>
-            `;*/
-            
-            filePreview.style.display = 'block';
-        }
-
-        // Configurar drag and drop
-        const uploadArea = document.querySelector('.upload-area');
-        
-        uploadArea.addEventListener('dragover', (e) => {
-            e.preventDefault();
-            uploadArea.classList.add('dragover');
-        });
-
-        uploadArea.addEventListener('dragleave', () => {
-            uploadArea.classList.remove('dragover');
-        });
-
-        uploadArea.addEventListener('drop', (e) => {
-            e.preventDefault();
-            uploadArea.classList.remove('dragover');
-            const files = e.dataTransfer.files;
-            if (files.length > 0) {
-                document.getElementById('fileInput').files = files;
-                handleFileSelect({ target: { files: files } });
-            }
-        });
-
-        // Funciones del Modal
-        function showModal(type, title, message) {
-            const modal = document.getElementById('modal');
-            const icon = document.getElementById('modalIcon');
-            const titleEl = document.getElementById('modalTitle');
-            const messageEl = document.getElementById('modalMessage');
-
-            if (!modal || !icon || !titleEl || !messageEl) return;
-
-            if (type === 'success') {
-                icon.textContent = '✓';
-                icon.className = 'text-3xl text-green-500';
-                titleEl.className = 'text-lg font-bold text-green-700';
-            } else if (type === 'error') {
-                icon.textContent = '✕';
-                icon.className = 'text-3xl text-red-500';
-                titleEl.className = 'text-lg font-bold text-red-700';
-            } else {
-                icon.textContent = 'ℹ';
-                icon.className = 'text-3xl text-blue-500';
-                titleEl.className = 'text-lg font-bold text-blue-700';
-            }
-
-            titleEl.textContent = title;
-            messageEl.textContent = message;
-            modal.classList.remove('hidden');
-        }
-
-        function closeModal() {
-            const modal = document.getElementById('modal');
-            if (modal) {
-                modal.classList.add('hidden');
-            }
-        }
-
-        // Cerrar modal al hacer clic fuera
-        document.getElementById('modal').addEventListener('click', function(e) {
-            if (e.target === this) {
-                closeModal();
-            }
-        });
-
-        async function handleFileSelect(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-
-            // FormData para enviar archivo a Flask
-            const formData = new FormData();
-            formData.append("file", file);
-
-            // Llamada a Flask /upload
-            const uploadResponse = await fetch("/upload", {
-                method: "POST",
-                body: formData
-            });
-            const uploadResult = await uploadResponse.json();
-            console.log("Upload result:", uploadResult);
-
-            if (!uploadResult.success) {
-                document.getElementById("validationMessage").textContent = uploadResult.error;
-                return;
-            }
-
-            // Llamada a Flask /process
-            const processResponse = await fetch("/process", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ method: "pca" })  // Puedes cambiar a 'tsne' o 'umap'
-            });
-            const processResult = await processResponse.json();
-            console.log("Process result:", processResult);
-
-            if (!processResult.success) {
-                document.getElementById("validationMessage").textContent = processResult.error;
-                return;
-            }
-
-            // Obtener datos para graficar
-            const vizResponse = await fetch("/visualize");
-            const vizData = await vizResponse.json();
-            console.log("Visualization data:", vizData);
-
-            if (!vizData.success) {
-                document.getElementById("validationMessage").textContent = vizData.error;
-                return;
-            }
-
-            plotData(vizData);
-        }
-
-        // Función para graficar con Plotly
-        function plotData(vizData) {
-            const generations = vizData.generations;
-
-            let traces = [];
-            for (const [genKey, points] of Object.entries(generations)) {
-                traces.push({
-                    x: points.map(p => p.x),
-                    y: points.map(p => p.y),
-                    z: points.map(p => p.z),
-                    mode: "markers",
-                    type: "scatter3d",
-                    name: genKey,
-                    marker: { size: 4 }
-                });
-            }
-
-            const layout = {
-                margin: { l: 0, r: 0, b: 0, t: 0 },
-                scene: { xaxis: { title: "X" }, yaxis: { title: "Y" }, zaxis: { title: "Z" } }
-            };
-
-            Plotly.newPlot("plotDiv", traces, layout);
-        }
-  </script>
-    <script src="{{ url_for('static', filename='js/visualization-2d.js') }}"></script>
-    <script src="{{ url_for('static', filename='js/visualization-3d.js') }}"></script>
-
 </html>

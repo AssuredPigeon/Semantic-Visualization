@@ -1,4 +1,4 @@
-<!--
+<!-- index.html
   /*<one line to give the program's name and a brief idea of what it does.>
     Copyright (C) 2020 Diana Sarai Hernandez Fierro, Jose Manuel Muñoz Contreras, Leonardo Trujillo
 
@@ -15,95 +15,144 @@
     You should have received a copy of the GNU Affero General Public License
     along with this program.  If not, see <http://www.gnu.org/licenses/>.-->
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
-  <title>Plot Best Value from Each Generation</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GSGP Semantic Visualization</title>
 
-  <!-- Plotly.js -->
-  <script src="https://cdn.plot.ly/plotly-1.58.5.min.js"></script>
-  <!-- Tailwindcss -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- KaTeX -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/katex.min.css">
-  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/katex.min.js"></script>
-  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/contrib/auto-render.min.js" 
-    onload="renderMathInElement(document.body);"></script>
+    <!-- Plotly.js -->
+    <script src="https://cdn.plot.ly/plotly-1.58.5.min.js"></script>
+    <!-- Tailwindcss -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- KaTeX -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/katex.min.css">
+    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/katex.min.js"></script>
+    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/contrib/auto-render.min.js" 
+        onload="renderMathInElement(document.body);"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
 </head>
-<body id="bg-body" class="min-h-screen flex items-center justify-center p-4 sm:p-6 lg:p-8">
+<body class="bg-gradient-to-br from-[#0f1419] via-[#1a2332] to-[#1e2837] min-h-screen text-white">
+    <aside class="fixed left-0 top-0 h-full w-60 bg-gradient-to-b from-[#1a2332] to-[#0f1419] shadow-2xl border-r border-indigo-500/10 overflow-y-auto z-50">
+        <div class="p-6">
+            <h1 class="text-2xl font-bold text-indigo-400 mb-6">GSGP Semantic Visualization</h1>
 
-  <!-- Welcome Card -->
-  <div class="relative z-20 bg-[#073556] bg-opacity-95 rounded-3xl shadow-2xl"
-       style="width: min(72.9vw, 700px); height: min(68.5vh, 370px);">
-    
-    <div class="h-full flex flex-col items-center justify-center p-8 lg:p-12 text-center">
-      <h1 class="text-white text-5xl sm:text-6xl lg:text-7xl font-bold mb-6 tracking-wide">
-        WELCOME!
-      </h1>
-      
-      <p class="text-slate-300 text-base sm:text-lg lg:text-xl mb-8 leading-relaxed max-w-lg">
-        Use the animation system to visualize the machine learning process of your algorithm.
-      </p>
-      
-      <div class="flex flex-col items-center space-y-4 w-full max-w-sm">
-        <button id="btnInstructions" class="bg-[#072C46] hover:bg-[#244D6A] hover:border-[#98CFF7] hover:scale-105 text-white font-bold py-3 px-6 rounded-sm transition-all duration-200 text-base tracking-widest border-4 border-[#083453] shadow-xl w-auto">
-          INSTRUCTIONS
-        </button>
+            <!-- Subir Archivo -->
+            <div class="space-y-4">
+                <div id="uploadArea" 
+                    class="bg-[#1e2837]/40 border-2 border-dashed border-indigo-500/30 rounded-xl p-2 hover:border-indigo-500/80 transition-all cursor-pointer">
+                    
+                    <input type="file" id="fileInput" class="hidden" accept=".csv" onchange="handleFileSelect(event)">
+                    
+                    <label for="fileInput" class="cursor-pointer text-center block">
+                        <img src="{{ url_for('static', filename='images/Carpeta.png') }}" alt="Upload folder icon" width="60" height="60" class="mx-auto py-2">
+                        <p class="text-indigo-300 font-medium">Click or drag file here</p>
+                        <p class="text-indigo-300 text-xs">Supported formats: CSV (max. 50 MB).</p>
+                    </label>
+                </div>
+            </div>
 
-        <button id="startButton" class="bg-[#072C46] hover:bg-[#244D6A] hover:border-[#98CFF7] hover:scale-105 text-white font-bold py-3 px-6 rounded-sm transition-all duration-200 text-base tracking-widest border-4 border-[#083453] shadow-xl w-auto">
-          START
-        </button>
-      </div>
-    </div>
-  </div>
+            <button class="w-full bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white font-semibold py-3 px-6 rounded-xl shadow-lg shadow-indigo-500/40 hover:shadow-indigo-500/60 transform hover:-translate-y-0.5 transition-all duration-300 mt-6">
+                Customize Input File
+            </button>
+        </div>
+    </aside>
 
-    <!-- Modal dentro de la card -->
-  <div id="modal" class="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 opacity-0 pointer-events-none transition-all duration-300 z-50">
-    <!-- Modal Card -->
-    <div class="bg-[#052942] rounded-2xl shadow-2xl p-6 max-w-md w-full transform scale-95 transition-all duration-300">
-      <button id="closeModal" class="absolute top-3 right-3 text-white text-2xl font-bold hover:text-gray-200">×</button>
-      <h2 class="text-white text-4xl font-bold mb-4">Instructions for use</h2>
-      <div class="bg-[#153E5B] bg-opacity-60 p-4 rounded-lg text-left text-slate-200">
-        <ul class="list-disc list-inside space-y-2">
-          <li>Before using any system functions, make sure to upload your CSV file.</li>
-          <li>Use the menu to customize the appearance of the graph.</li>
-        </ul>
-      </div>
-    </div>
-  </div>
+    <main class="ml-80 p-8">
+        <!-- Welcome Screen -->
+        <div id="welcome-screen">
+            <h1 class="text-4xl font-bold mb-6">Welcome!</h1>
+            <p class="text-xl text-indigo-300 mb-8 font-bold">Use the animation system to visualize the machine learning process of your algorithm.</p>
+            
+            <div class="bg-[#1e2837]/60 rounded-xl p-6 mb-6 border border-indigo-500/10">
+                <p class="text-gray-300 leading-relaxed">
+                    This project provides an interactive web interface to visualize the learning dynamics 
+                    of Geometric Semantic Genetic Programming (GSGP). It integrates CUDA-accelerated training 
+                    using GSGP-CUDA and visualizes the high-dimensional semantic space using dimensionality 
+                    reduction techniques like t-SNE, UMAP, and PaCMAP.
+                </p>
+            </div>
+            
+            <h2 class="text-2xl font-bold mb-4">How to use</h2>
+            
+            <!-- Tabs -->
+            <div class="mb-8">
+                <div class="flex space-x-2 bg-[#1e2837]/50 p-2 rounded-xl mb-6">
+                    <button class="tab-btn active px-6 py-3 rounded-lg font-medium transition-all duration-300" data-tab="upload">Upload Data</button>
+                    <button class="tab-btn px-6 py-3 rounded-lg font-medium transition-all duration-300" data-tab="controls">Visualization Controls</button>
+                    <button class="tab-btn px-6 py-3 rounded-lg font-medium transition-all duration-300" data-tab="config">Input File Configuration</button>
+                </div>
+                
+                <div class="tab-content">
+                    <div id="tab-upload" class="tab-pane active bg-[#1e2837]/40 rounded-xl p-6 border border-indigo-500/10">
+                        <ul class="space-y-3 text-gray-300">
+                            <li class="flex items-start">
+                                <span class="text-indigo-400 mr-2">•</span>
+                                <span>Go to <strong>"CSV File"</strong> → <strong>"Customize Input File"</strong> to select active columns.</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="text-indigo-400 mr-2">•</span>
+                                <span><strong>Essential columns:</strong> Component 1, Component 2, Generation.</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="text-indigo-400 mr-2">•</span>
+                                <span>Click <strong>"Select CSV File"</strong> to load your data.</span>
+                            </li>
+                        </ul>
+                    </div>
+                    
+                    <div id="tab-controls" class="tab-pane bg-[#1e2837]/40 rounded-xl p-6 border border-indigo-500/10 hidden">
+                        <ul class="space-y-3 text-gray-300">
+                            <li class="flex items-start">
+                                <span class="text-indigo-400 mr-2">•</span>
+                                <span><strong>Color Palette:</strong> Choose from Viridis, Magma, Cividis, Blue-Red, Purple-Pink, or Electromagnetic Spectrum.</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="text-indigo-400 mr-2">•</span>
+                                <span><strong>Table Selection Mode:</strong> Toggle row selection to filter generations.</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="text-indigo-400 mr-2">•</span>
+                                <span><strong>Hover Effect:</strong> Enable/disable interactive tooltips.</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="text-indigo-400 mr-2">•</span>
+                                <span><strong>Change Scale:</strong> Switch between size, training, and test-based scaling.</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="text-indigo-400 mr-2">•</span>
+                                <span><strong>Hide Symbolic Expression:</strong> Simplify plot labels by removing symbolic expressions.</span>
+                            </li>
+                        </ul>
+                    </div>
+                    
+                    <div id="tab-config" class="tab-pane bg-[#1e2837]/40 rounded-xl p-6 border border-indigo-500/10 hidden">
+                        <ul class="space-y-3 text-gray-300">
+                            <li class="flex items-start">
+                                <span class="text-indigo-400 mr-2">•</span>
+                                <span>First six columns are required.</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="text-indigo-400 mr-2">•</span>
+                                <span>Remaining columns are optional and disabled by default.</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="text-indigo-400 mr-2">•</span>
+                                <span>Use <strong>"Toggle All"</strong> and <strong>"Confirm"</strong> to apply changes.</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
 
-  <script>
-  // Redirigir Botón Start
-  document.getElementById('startButton').addEventListener('click', function() {
-    window.location.href = "{{ url_for('visualization') }}";
-  });
-
-  // Elementos del modal
-  const btn = document.getElementById("btnInstructions");
-  const modal = document.getElementById("modal");
-  const close = document.getElementById("closeModal");
-
-  // Abrir modal con animación
-  btn.addEventListener("click", () => {
-    modal.classList.remove("opacity-0", "pointer-events-none"); // Hacer el modal visible
-    modal.querySelector('div').classList.remove("scale-95"); // Escalar el contenido del modal
-    modal.classList.add("opacity-100"); 
-    modal.querySelector('div').classList.add("scale-100");
-  });
-
-  // Cerrar modal con animación
-  const closeModal = () => {
-    modal.classList.add("opacity-0", "pointer-events-none"); // Hacer el modal invisible
-    modal.classList.remove("opacity-100"); 
-    modal.querySelector('div').classList.add("scale-95");
-    modal.querySelector('div').classList.remove("scale-100");
-  }
-
-  close.addEventListener("click", closeModal); // Cerrar al hacer clic en el botón de cerrar
-  modal.addEventListener("click", e => { if(e.target === modal) closeModal(); }); // Cerrar al hacer clic fuera del contenido del modal
-  </script>
+    </main>
+    <footer>
+        <div class="text-center text-gray-500 text-sm py-4">
+            &copy; 2020 Diana Sarai Hernandez Fierro, Jose Manuel Muñoz Contreras, Leonardo Trujillo
+        </div>
+    </footer>
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
 
 </body>
 </html>
