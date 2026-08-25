@@ -16,10 +16,11 @@
     along with this program.  If not, see <http://www.gnu.org/licenses/>.-->
 <!DOCTYPE html>
 <html lang="en" class="dark">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>GSGP Semantic Visualization</title>
+    <title>Semantic Visualization</title>
 
     <!-- Plotly.js -->
     <script src="https://cdn.plot.ly/plotly-1.58.5.min.js"></script>
@@ -28,31 +29,35 @@
     <!-- KaTeX -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/katex.min.css">
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/katex.min.js"></script>
-    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/contrib/auto-render.min.js" 
+    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/contrib/auto-render.min.js"
         onload="renderMathInElement(document.body);"></script>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
 </head>
+
 <body class="bg-gradient-to-br from-[#0f1419] via-[#1a2332] to-[#1e2837] min-h-screen text-white">
-    <aside class="fixed left-0 top-0 h-full w-60 bg-gradient-to-b from-[#1a2332] to-[#0f1419] shadow-2xl border-r border-indigo-500/10 overflow-y-auto z-50">
+    <aside
+        class="fixed left-0 top-0 h-full w-60 bg-gradient-to-b from-[#1a2332] to-[#0f1419] shadow-2xl border-r border-indigo-500/10 overflow-y-auto z-50">
         <div class="p-6">
-            <h1 class="text-2xl font-bold text-indigo-400 mb-6">GSGP Semantic Visualization</h1>
+            <h1 class="text-2xl font-bold text-indigo-400 mb-6">Semantic Visualization</h1>
 
             <!-- Subir Archivo -->
             <div class="space-y-4">
-                <div id="uploadArea" 
+                <div id="uploadArea"
                     class="bg-[#1e2837]/40 border-2 border-dashed border-indigo-500/30 rounded-xl p-2 hover:border-indigo-500/80 transition-all cursor-pointer">
-                    
+
                     <input type="file" id="fileInput" class="hidden" accept=".csv" onchange="handleFileSelect(event)">
-                    
+
                     <label for="fileInput" class="cursor-pointer text-center block">
-                        <img src="{{ url_for('static', filename='images/Carpeta.png') }}" alt="Upload folder icon" width="60" height="60" class="mx-auto py-2">
+                        <img src="{{ url_for('static', filename='images/Carpeta.png') }}" alt="Upload folder icon"
+                            width="60" height="60" class="mx-auto py-2">
                         <p class="text-indigo-300 font-medium">Click or drag file here</p>
                         <p class="text-indigo-300 text-xs">Supported formats: CSV (max. 50 MB).</p>
                     </label>
                 </div>
             </div>
 
-            <button class="w-full bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white font-semibold py-3 px-6 rounded-xl shadow-lg shadow-indigo-500/40 hover:shadow-indigo-500/60 transform hover:-translate-y-0.5 transition-all duration-300 mt-6">
+            <button
+                class="w-full bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white font-semibold py-3 px-6 rounded-xl shadow-lg shadow-indigo-500/40 hover:shadow-indigo-500/60 transform hover:-translate-y-0.5 transition-all duration-300 mt-6">
                 Customize Input File
             </button>
         </div>
@@ -62,54 +67,111 @@
         <!-- Welcome Screen -->
         <div id="welcome-screen">
             <h1 class="text-4xl font-bold mb-6">Welcome!</h1>
-            <p class="text-xl text-indigo-300 mb-8 font-bold">Use the animation system to visualize the machine learning process of your algorithm.</p>
-            
+            <p class="text-xl text-indigo-300 mb-8 font-bold">Use the animation system to visualize the machine learning
+                process of your algorithm.</p>
+
             <div class="bg-[#1e2837]/60 rounded-xl p-6 mb-6 border border-indigo-500/10">
                 <p class="text-gray-300 leading-relaxed">
-                    This project provides an interactive web interface to visualize the learning dynamics 
-                    of Geometric Semantic Genetic Programming (GSGP). It integrates CUDA-accelerated training 
-                    using GSGP-CUDA and visualizes the high-dimensional semantic space using dimensionality 
+                    This project provides an interactive web interface to visualize the learning dynamics
+                    of Geometric Semantic Genetic Programming (GSGP). It integrates CUDA-accelerated training
+                    using GSGP-CUDA and visualizes the high-dimensional semantic space using dimensionality
                     reduction techniques like t-SNE, UMAP, and PaCMAP.
                 </p>
             </div>
-            
+
             <h2 class="text-2xl font-bold mb-4">How to use</h2>
-            
+
             <!-- Tabs -->
             <div class="mb-8">
                 <div class="flex space-x-2 bg-[#1e2837]/50 p-2 rounded-xl mb-6">
-                    <button class="tab-btn active px-6 py-3 rounded-lg font-medium transition-all duration-300" data-tab="upload">Upload Data</button>
-                    <button class="tab-btn px-6 py-3 rounded-lg font-medium transition-all duration-300" data-tab="controls">Visualization Controls</button>
-                    <button class="tab-btn px-6 py-3 rounded-lg font-medium transition-all duration-300" data-tab="config">Input File Configuration</button>
+                    <button class="tab-btn active px-6 py-3 rounded-lg font-medium transition-all duration-300"
+                        data-tab="upload">Upload Data</button>
+                    <button class="tab-btn px-6 py-3 rounded-lg font-medium transition-all duration-300"
+                        data-tab="controls">Visualization Controls</button>
+                    <button class="tab-btn px-6 py-3 rounded-lg font-medium transition-all duration-300"
+                        data-tab="config">Input File Configuration</button>
                 </div>
-                
+
                 <div class="tab-content">
-                    <div id="tab-upload" class="tab-pane active bg-[#1e2837]/40 rounded-xl p-6 border border-indigo-500/10">
+                    <div id="tab-upload"
+                        class="tab-pane active bg-[#1e2837]/40 rounded-xl p-6 border border-indigo-500/10">
                         <ul class="space-y-3 text-gray-300">
                             <li class="flex items-start">
                                 <span class="text-indigo-400 mr-2">•</span>
-                                <span>Go to <strong>"CSV File"</strong> → <strong>"Customize Input File"</strong> to select active columns.</span>
+                                <span>Go to <strong>"Click or drag file here"</strong> and select your
+                                    <strong>.CSV</strong> file.</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="text-indigo-400 mr-2">•</span>
+                                <span>
+                                    After that, a pop up will appear with <strong>three options:</strong>
+
+                                    <!-- Lista interna -->
+                                    <ul class="ml-6 mt-2">
+                                        <li class="flex items-start">
+                                            <span class="text-indigo-400 mr-2">•</span>
+                                            <span><strong>Enable all columns:</strong> Activates all columns from the
+                                                CSV file.</span>
+                                        </li>
+
+                                        <li class="flex items-start">
+                                            <span class="text-indigo-400 mr-2">•</span>
+                                            <span><strong>Use only selected columns:</strong> Loads the previously saved
+                                                setup.</span>
+                                        </li>
+
+                                        <li class="flex items-start">
+                                            <span class="text-indigo-400 mr-2">•</span>
+                                            <span><strong>Cancel:</strong> Cancels the upload process.</span>
+                                        </li>
+                                    </ul>
+                                </span>
                             </li>
                             <li class="flex items-start">
                                 <span class="text-indigo-400 mr-2">•</span>
                                 <span><strong>Essential columns:</strong> Component 1, Component 2, Generation.</span>
                             </li>
-                            <li class="flex items-start">
-                                <span class="text-indigo-400 mr-2">•</span>
-                                <span>Click <strong>"Select CSV File"</strong> to load your data.</span>
-                            </li>
                         </ul>
+
+                        <!-- Sample Datasets -->
+                        <div class="mt-5 pt-4 border-t border-indigo-500/20">
+                            <p class="text-gray-300 text-sm mb-3">Don't have a file yet? Try one of our <strong
+                                    class="text-indigo-300">sample datasets:</strong></p>
+                            <div class="flex gap-3">
+                                <a href="/download-sample/2"
+                                    class="flex-1 flex items-center justify-center gap-2 bg-gradient-to-r from-indigo-600/70 to-indigo-700/70 hover:from-indigo-500 hover:to-indigo-600 border border-indigo-500/40 text-white text-sm font-semibold py-2 px-3 rounded-lg transition-all duration-200 shadow-md hover:shadow-indigo-500/30"
+                                    title="Download 2D sample dataset">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                                    </svg>
+                                    Sample 2D
+                                </a>
+                                <a href="/download-sample/3"
+                                    class="flex-1 flex items-center justify-center gap-2 bg-gradient-to-r from-purple-600/70 to-purple-700/70 hover:from-purple-500 hover:to-purple-600 border border-purple-500/40 text-white text-sm font-semibold py-2 px-3 rounded-lg transition-all duration-200 shadow-md hover:shadow-purple-500/30"
+                                    title="Download 3D sample dataset">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                                    </svg>
+                                    Sample 3D
+                                </a>
+                            </div>
+                        </div>
                     </div>
-                    
-                    <div id="tab-controls" class="tab-pane bg-[#1e2837]/40 rounded-xl p-6 border border-indigo-500/10 hidden">
+
+                    <div id="tab-controls"
+                        class="tab-pane bg-[#1e2837]/40 rounded-xl p-6 border border-indigo-500/10 hidden">
                         <ul class="space-y-3 text-gray-300">
                             <li class="flex items-start">
                                 <span class="text-indigo-400 mr-2">•</span>
-                                <span><strong>Color Palette:</strong> Choose from Viridis, Magma, Cividis, Blue-Red, Purple-Pink, or Electromagnetic Spectrum.</span>
+                                <span><strong>Color Palette:</strong> Choose from Viridis, Magma, Cividis, Blue-Red,
+                                    Purple-Pink, or Electromagnetic Spectrum.</span>
                             </li>
                             <li class="flex items-start">
                                 <span class="text-indigo-400 mr-2">•</span>
-                                <span><strong>Table Selection Mode:</strong> Toggle row selection to filter generations.</span>
+                                <span><strong>Table Selection Mode:</strong> Toggle row selection to filter
+                                    generations.</span>
                             </li>
                             <li class="flex items-start">
                                 <span class="text-indigo-400 mr-2">•</span>
@@ -117,16 +179,19 @@
                             </li>
                             <li class="flex items-start">
                                 <span class="text-indigo-400 mr-2">•</span>
-                                <span><strong>Change Scale:</strong> Switch between size, training, and test-based scaling.</span>
+                                <span><strong>Change Scale:</strong> Switch between size, training, and test-based
+                                    scaling.</span>
                             </li>
                             <li class="flex items-start">
                                 <span class="text-indigo-400 mr-2">•</span>
-                                <span><strong>Hide Symbolic Expression:</strong> Simplify plot labels by removing symbolic expressions.</span>
+                                <span><strong>Hide Symbolic Expression:</strong> Simplify plot labels by removing
+                                    symbolic expressions.</span>
                             </li>
                         </ul>
                     </div>
-                    
-                    <div id="tab-config" class="tab-pane bg-[#1e2837]/40 rounded-xl p-6 border border-indigo-500/10 hidden">
+
+                    <div id="tab-config"
+                        class="tab-pane bg-[#1e2837]/40 rounded-xl p-6 border border-indigo-500/10 hidden">
                         <ul class="space-y-3 text-gray-300">
                             <li class="flex items-start">
                                 <span class="text-indigo-400 mr-2">•</span>
@@ -138,7 +203,8 @@
                             </li>
                             <li class="flex items-start">
                                 <span class="text-indigo-400 mr-2">•</span>
-                                <span>Use <strong>"Toggle All"</strong> and <strong>"Confirm"</strong> to apply changes.</span>
+                                <span>Use <strong>"Toggle All"</strong> and <strong>"Confirm"</strong> to apply
+                                    changes.</span>
                             </li>
                         </ul>
                     </div>
@@ -148,11 +214,13 @@
 
     </main>
     <footer>
-        <div class="text-center text-gray-500 text-sm py-4">
-            &copy; 2020 Diana Sarai Hernandez Fierro, Jose Manuel Muñoz Contreras, Leonardo Trujillo
+        <div class="text-center text-gray-500 text-sm py-4 space-y-1">
+            <div>&copy; 2020 Diana Sarai Hernandez Fierro, Jose Manuel Muñoz Contreras, Leonardo Trujillo, Daniel
+                Tornero Solano, Ainy Contreras Mendoza</div>
         </div>
     </footer>
-<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
 
 </body>
+
 </html>

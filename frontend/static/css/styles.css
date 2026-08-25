@@ -433,3 +433,44 @@ tbody tr:hover {
 .plotly .nsewdrag {
     pointer-events: all;
 }
+
+/* Forzar que el hover no tenga ninguna transición */
+.plotly .hoverlayer * {
+    transition: none !important;
+    animation: none !important;
+}
+
+/* Desactivar completamente animaciones en hover */
+.js-plotly-plot .plotly .hovertext,
+.js-plotly-plot .plotly .hoverlayer path,
+.js-plotly-plot .plotly .hoverlayer text {
+    transition-property: none !important;
+    transition-duration: 0s !important;
+    animation: none !important;
+}
+
+/* Estabilizar WebGL para gráficas 3D */
+.plotly canvas {
+    transform: translateZ(0);
+    will-change: transform;
+}
+
+/* Prevenir reflow durante hover */
+.plotly .hoverlayer {
+    contain: layout style paint;
+}
+
+
+/* Mejorar respuesta del scroll en gráficas 3D */
+#main-plot .plotly .svg-container {
+    cursor: grab !important;
+}
+    
+#main-plot .plotly .svg-container:active {
+    cursor: grabbing !important;
+}
+    
+/* Acelerar transiciones de zoom */
+#main-plot .plotly .scene {
+    transition: transform 0.1s ease-out !important;
+}

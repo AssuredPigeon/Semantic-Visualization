@@ -28,7 +28,8 @@ class EnhancedDataProcessor:
     def __init__(self):
         # Datos originales
         self.raw_csv_data = None
-        self.df_original = None
+        self.df_original = None  # DataFrame filtrado (para visualización)
+        self.df_original_full = None  # 🔥 NUEVO: DataFrame completo (para evolución)
         
         # Visualización automática (delega a 2D o 3D)
         self.viz_auto = VisualizationAuto()
@@ -49,14 +50,18 @@ class EnhancedDataProcessor:
         
         # Estado
         self.is_loaded = False
-        self.is_processed = False
-        
-    def load_csv_data(self, csv_content: str) -> Dict:
+        self.is_processed = False      
+         
+    def load_csv_data(self, csv_content: str, cols_active: list = None) -> Dict:
         """
-        Carga y valida el archivo CSV
+        Carga y valida el archivo CSV con soporte para filtrado de columnas
         
         Args:
             csv_content: Contenido del CSV como string
+            cols_active: Lista de 8 valores donde:
+                        - 0 = columna desactivada
+                        - N (6-13) = columna activa en posición N
+                        Si es None, se detectan automáticamente TODAS las columnas
             
         Returns:
             Dict con resultado de la operación
@@ -64,6 +69,13 @@ class EnhancedDataProcessor:
         try:
             # Leer CSV
             df = pd.read_csv(StringIO(csv_content))
+            
+            print(f"\n{'='*60}")
+            print(f"📊 CSV LOADED")
+            print(f"{'='*60}")
+            print(f"   Rows: {df.shape[0]}")
+            print(f"   Columns: {df.shape[1]}")
+            print(f"   Column names: {list(df.columns)}")
             
             # Validaciones básicas
             if df.shape[0] < 10:
@@ -78,12 +90,124 @@ class EnhancedDataProcessor:
                     'error': f'CSV must have at least 3 columns (Comp1, Comp2, Generation), got {df.shape[1]}'
                 }
             
-            # Guardar datos originales
-            self.raw_csv_data = csv_content
-            self.df_original = df
+            # 🔥 NUEVO: Guardar CSV COMPLETO antes de cualquier filtrado
+            self.df_original_full = df.copy()
+            print(f"   ✅ Full CSV backed up: {self.df_original_full.shape}")
             
-            # Detectar columnas activas automáticamente
-            self._detect_active_columns(df)
+            # Filtrar columnas según cols_active del usuario
+            if cols_active is not None and isinstance(cols_active, list):
+                print(f"\n🔧 APPLYING USER COLUMN FILTER (metadata only)")
+                print(f"   cols_active array: {cols_active}")
+                
+                # ⚠️ PASO 1: DETECTAR Component 3 en el CSV COMPLETO (antes de filtrar)
+                comp3_idx = None
+                col_names_lower = [str(col).lower() for col in df.columns]
+                
+                print(f"\n🔍 SEARCHING for Component 3 in FULL CSV...")
+                print(f"   Total columns available: {len(df.columns)}")
+                print(f"   Column names: {df.columns.tolist()}")
+                
+                # Buscar Component 3 por nombre
+                for i in range(3, min(len(df.columns), 15)):
+                    name = col_names_lower[i]
+                    if any(kw in name for kw in ['componente 3', 'component 3', 'comp 3', 'pc3', 'comp3']):
+                        comp3_idx = i
+                        print(f"   ✅ Component 3 FOUND at column {i}: '{df.columns[i]}'")
+                        break
+                
+                # Si no encontró por nombre, buscar en posición 2 (después de Comp1 y Comp2)
+                if comp3_idx is None and len(df.columns) > 2:
+                    # Verificar si la columna 2 es numérica y NO es generación/etiqueta
+                    col_2_name = col_names_lower[2]
+                    if not any(kw in col_2_name for kw in ['generation', 'gen', 'etiqueta', 'label']):
+                        try:
+                            test_vals = pd.to_numeric(df.iloc[:10, 2], errors='coerce')
+                            if test_vals.notna().sum() > 5 and test_vals.nunique() > 3:
+                                comp3_idx = 2
+                                print(f"   ✅ Component 3 DETECTED at position 2 (numeric column): '{df.columns[2]}'")
+                        except:
+                            pass
+                
+                if comp3_idx is None:
+                    print(f"   ℹ️  Component 3 NOT FOUND - will use 2D mode")
+                else:
+                    print(f"   ✅ Component 3 detected - will use 3D mode")
+                
+                # ⚠️ PASO 2: Construir lista de columnas OBLIGATORIAS
+                # Siempre incluir: Component 1, Component 2, Generation
+                required_cols = [0, 1, 2]
+                
+                # Si existe Component 3, agregarlo a las columnas requeridas
+                if comp3_idx is not None:
+                    required_cols.append(comp3_idx)
+                    print(f"   Required columns (with Comp 3): {required_cols}")
+                else:
+                    print(f"   Required columns (2D only): {required_cols}")
+                
+                # ⚠️ PASO 3: Agregar columnas OPCIONALES activas (metadata)
+                optional_cols = []
+                
+                # 🔥 PASO 3.1: SIEMPRE incluir IsBest (columna 6) si existe
+                isbest_col_idx = 6
+                if isbest_col_idx < len(df.columns):
+                    optional_cols.append(isbest_col_idx)
+                    print(f"   ✅ IsBest (column {isbest_col_idx}) ALWAYS INCLUDED (required for evolution trace)")
+                
+                # 🔥 PASO 3.2: Agregar resto de columnas activas por el usuario
+                for i, val in enumerate(cols_active):
+                    if val != 0:  # Columna activa
+                        col_idx = i + 6
+                        
+                        # Evitar duplicar IsBest si ya se agregó
+                        if col_idx == isbest_col_idx:
+                            continue
+                        
+                        if col_idx < len(df.columns):
+                            optional_cols.append(col_idx)
+                        else:
+                            print(f"   ⚠️ Column {col_idx} out of range, skipping")
+                
+                print(f"   Optional metadata columns: {optional_cols}")
+                
+                # ⚠️ PASO 4: Combinar TODAS las columnas a mantener
+                columns_to_keep = required_cols + optional_cols
+                
+                print(f"   📋 FINAL columns to keep: {columns_to_keep}")
+                print(f"   📋 Column names to keep: {[df.columns[i] for i in columns_to_keep]}")
+                
+                # Filtrar DataFrame
+                df_filtered = df.iloc[:, columns_to_keep].copy()
+                
+                print(f"   ✅ DataFrame filtered: {len(df_filtered.columns)} columns")
+                print(f"   ✅ Filtered DF columns: {list(df_filtered.columns)}")
+                
+                # Actualizar cols_active con los índices REALES después del filtrado
+                self.cols_active = [0] * 8
+                
+                for new_idx, old_idx in enumerate(optional_cols):
+                    original_position = old_idx - 6
+                    if 0 <= original_position < 8:
+                        new_position = len(required_cols) + optional_cols.index(old_idx)
+                        self.cols_active[original_position] = new_position
+                
+                print(f"   📋 Updated cols_active for filtered DF: {self.cols_active}")
+                
+                df = df_filtered
+            else:
+                print(f"\nℹ️  No column filter provided - detecting all columns automatically")
+                self.cols_active = [0] * 8
+            
+            # Guardar datos originales (ahora es el DataFrame FILTRADO)
+            self.raw_csv_data = csv_content
+            self.df_original = df  # ← DataFrame filtrado (para visualización)
+            
+            # Detectar columnas activas (solo si no se proporcionó filtro específico)
+            if cols_active is None:
+                self._detect_active_columns(df)
+            else:
+                # Si el usuario proporcionó filtro, usar detección flexible
+                print(f"\n🔍 Running flexible column detection on filtered DataFrame...")
+                self._detect_active_columns(df)
             
             # Procesar con VisualizationAuto (detecta 2D/3D)
             success = self.viz_auto.process_csv_data(df, self.cols_active)
@@ -107,12 +231,21 @@ class EnhancedDataProcessor:
             mode = self.viz_auto.get_mode()
             stats = self.viz_auto.get_statistics()
             
+            print(f"\n{'='*60}")
+            print(f"✅ CSV PROCESSING COMPLETE")
+            print(f"{'='*60}")
+            print(f"   Mode: {mode}")
+            print(f"   Generations: {stats.get('total_generations', 0)}")
+            print(f"   Individuals: {stats.get('total_individuals', 0)}")
+            print(f"{'='*60}\n")
+            
             return {
                 'success': True,
                 'rows': len(df),
                 'columns': len(df.columns),
                 'column_names': df.columns.tolist(),
-                'mode': mode,  # '2D' o '3D'
+                'columns_used': df.columns.tolist(),
+                'mode': mode,
                 'generations': stats.get('total_generations', 0),
                 'individuals': stats.get('total_individuals', 0),
                 'has_test_data': stats.get('has_test_data', False),
@@ -121,11 +254,13 @@ class EnhancedDataProcessor:
             }
             
         except Exception as e:
+            import traceback
+            traceback.print_exc()
             return {
                 'success': False,
                 'error': f'Error loading CSV: {str(e)}'
             }
-        
+    
     def _backup_original_visualization(self):
         """
         Guarda una copia del estado original de la visualización
@@ -144,7 +279,6 @@ class EnhancedDataProcessor:
             'values2': copy.deepcopy(active_viz.values2),
             'values3': copy.deepcopy(active_viz.values3) if hasattr(active_viz, 'values3') else None,
             'colors': copy.deepcopy(active_viz.colors),
-            'mode': self.viz_auto.get_mode()
         }
         
         print("✅ Original visualization backed up")
@@ -159,9 +293,10 @@ class EnhancedDataProcessor:
         
         print(f"\n=== INTELLIGENT COLUMN DETECTION ===")
         print(f"Total columns: {num_cols}")
+        print(f"Column names: {list(df.columns)}")
         
-        # Resetear configuración
-        self.cols_active = [0, 0, 0, 0, 0, 0, 0, 0]
+        # NO resetear configuración - respetar lo que ya viene
+        # self.cols_active = [0, 0, 0, 0, 0, 0, 0, 0]
         
         # PASO 1: Identificar columnas especiales (componentes y generación)
         component_cols = []
@@ -205,8 +340,9 @@ class EnhancedDataProcessor:
                 generation_col = 2
             print(f"  Assuming: Comp1=0, Comp2=1, Generation=2")
         
-        # Guardar información de evolución para uso posterior
+        # 🔥 CRÍTICO: Guardar información de evolución para uso posterior
         self.evolution_columns = evolution_cols
+        print(f"\n  📋 Evolution columns saved: {evolution_cols}")
         
         # PASO 3: Detectar metadata (omitiendo componentes y evolución)
         skip_indices = [c[1] for c in component_cols]
@@ -216,148 +352,138 @@ class EnhancedDataProcessor:
         
         print("\n  Detecting metadata columns:")
         
+        # 🔥 CRÍTICO: Iterar sobre TODAS las columnas del DataFrame filtrado
         for i, name in enumerate(col_names):
             if i in skip_indices:
                 continue
             
             # IsBest / Best
             if any(kw in name for kw in ['isbest', 'is_best', 'best', 'gbest']):
-                self.cols_active[0] = i
-                print(f"    ✓ IsBest -> column {i}")
+                if self.cols_active[0] == 0:  # Solo actualizar si no estaba configurado
+                    self.cols_active[0] = i
+                print(f"    ✓ IsBest -> column {i} (cols_active[0] = {self.cols_active[0]})")
             
             # Training (sin normalizado)
             elif any(kw in name for kw in ['training', 'train', 'fitness']) and 'norm' not in name:
-                self.cols_active[1] = i
-                print(f"    ✓ Training -> column {i}")
+                if self.cols_active[1] == 0:
+                    self.cols_active[1] = i
+                print(f"    ✓ Training -> column {i} (cols_active[1] = {self.cols_active[1]})")
             
             # Training normalizado
             elif any(kw in name for kw in ['train_norm', 'training_norm', 'trainnorm', 'train normali']):
-                self.cols_active[2] = i
+                if self.cols_active[2] == 0:
+                    self.cols_active[2] = i
                 print(f"    ✓ Training Normalized -> column {i}")
             
             # Testing (sin normalizado)
             elif any(kw in name for kw in ['test', 'validation', 'val']) and 'norm' not in name:
-                self.cols_active[3] = i
+                if self.cols_active[3] == 0:
+                    self.cols_active[3] = i
                 print(f"    ✓ Testing -> column {i}")
             
             # Testing normalizado
             elif any(kw in name for kw in ['test_norm', 'validation_norm', 'testnorm', 'test normali']):
-                self.cols_active[4] = i
+                if self.cols_active[4] == 0:
+                    self.cols_active[4] = i
                 print(f"    ✓ Testing Normalized -> column {i}")
             
             # Size (con soporte para español)
             elif any(kw in name for kw in ['size', 'tamaño', 'tamano']) and 'norm' not in name:
-                self.cols_active[5] = i
+                if self.cols_active[5] == 0:
+                    self.cols_active[5] = i
                 print(f"    ✓ Size -> column {i}")
             
             # Size normalizado
             elif any(kw in name for kw in ['size_norm', 'sizenorm', 'tamaño norm', 'tamano norm']):
-                self.cols_active[6] = i
+                if self.cols_active[6] == 0:
+                    self.cols_active[6] = i
                 print(f"    ✓ Size Normalized -> column {i}")
             
             # Expression (con soporte para español)
             elif any(kw in name for kw in ['expression', 'expresion', 'expresión', 'expr', 'tree', 'formula', 'symbolic', 'simbolica']):
-                self.cols_active[7] = i
+                if self.cols_active[7] == 0:
+                    self.cols_active[7] = i
                 print(f"    ✓ Expression -> column {i}")
         
         print(f"\n  Final config: {self.cols_active}")
         print("=== DETECTION COMPLETE ===\n")
-    
+        
+        # 🔥 VALIDACIÓN CRÍTICA: Verificar que IsBest fue detectada
+        if self.cols_active[0] == 0:
+            print("⚠️ WARNING: IsBest was NOT detected!")
+            print("   Attempting fallback detection...")
+            
+            # Fallback: buscar cualquier columna con valores 0/1
+            for i, name in enumerate(col_names):
+                if i in skip_indices:
+                    continue
+                
+                try:
+                    test_col = pd.to_numeric(df.iloc[:, i], errors='coerce')
+                    unique_vals = test_col.dropna().unique()
+                    
+                    # Si solo tiene valores 0 y 1, probablemente es IsBest
+                    if len(unique_vals) == 2 and set(unique_vals).issubset({0, 1}):
+                        self.cols_active[0] = i
+                        print(f"   ✅ Found binary column at {i}: '{df.columns[i]}' - using as IsBest")
+                        break
+                except:
+                    continue
+            
+            if self.cols_active[0] == 0:
+                print("   ❌ Could not find IsBest column - evolution trace may not work")
+                    
     def apply_dimensionality_reduction(self, method: str = 'pca', n_components: int = 3) -> Dict:
         """
         Aplica reducción de dimensionalidad a los datos
         
-        FIXES APLICADOS:
-        - Verificación robusta de estado al inicio
-        - Validación de datos antes de cada paso
-        - Preservación de estado después de operaciones exitosas
-        - Manejo especial de errores para UMAP
-        - Recuperación de estado en caso de fallo
+        Args:
+            method: 'pca', 'tsne' o 'umap'
+            n_components: Número de componentes (2 o 3)
+            
+        Returns:
+            Dict con resultado de la operación
         """
-        
-        # 🔥 VERIFICACIÓN CRÍTICA DE ESTADO AL INICIO
-        print(f"\n{'='*60}")
-        print(f"🔧 APPLY DIMENSIONALITY REDUCTION")
-        print(f"{'='*60}")
-        print(f"  Method requested: {method}")
-        print(f"  n_components: {n_components}")
-        print(f"\n  📋 State check:")
-        print(f"    - is_loaded: {self.is_loaded}")
-        print(f"    - is_processed: {self.is_processed}")
-        print(f"    - has df_original: {self.df_original is not None}")
-        print(f"    - has viz_auto: {self.viz_auto is not None}")
-        print(f"    - current reduction_method: {self.reduction_method}")
-        
-        # Validación primaria
         if not self.is_loaded:
-            print("❌ CRITICAL: Processor state is NOT loaded!")
             return {'success': False, 'error': 'No data loaded. Please upload a CSV first.'}
-        
-        # Validación del DataFrame
-        if self.df_original is None:
-            print("❌ CRITICAL: df_original is None despite is_loaded=True")
-            print("   This indicates state corruption - server may have restarted")
-            self.is_loaded = False
-            return {
-                'success': False, 
-                'error': 'Data state corrupted. Please reload CSV file.',
-                'hint': 'Server may have restarted after a crash'
-            }
-        
-        # Validación de visualización activa
-        active_viz = self.viz_auto.get_active_visualization()
-        if not active_viz:
-            print("❌ CRITICAL: No active visualization despite is_loaded=True")
-            self.is_loaded = False
-            return {
-                'success': False, 
-                'error': 'Visualization state lost. Please reload CSV file.',
-                'hint': 'Internal state was corrupted'
-            }
-        
-        print(f"\n  ✅ State validation PASSED")
-        print(f"    - DataFrame shape: {self.df_original.shape}")
-        print(f"    - Visualization points: {len(active_viz.values)}")
-        print(f"    - Mode: {self.viz_auto.get_mode()}")
-        print(f"{'='*60}\n")
-        
-        # Manejar restauración a original
+            
         if method.lower() == 'none':
             return self._restore_original_visualization()
 
         try:
-            # 🔥 VALIDACIÓN: Suficientes datos
-            if len(active_viz.values) < 10:
-                return {
-                    'success': False, 
-                    'error': f'Need at least 10 samples, got {len(active_viz.values)}'
-                }
-            
-            # Si ya hay un método aplicado, restaurar original primero
+            #Si ya hay un método aplicado, restaurar original primero
             if self.reduction_method is not None:
-                print(f"⚠️  Previous method '{self.reduction_method}' detected")
+                print(f"⚠️ Previous method '{self.reduction_method}' detected")
                 print("   Restoring original data before applying new method...")
                 restore_result = self._restore_original_visualization()
                 if not restore_result['success']:
-                    print(f"   ⚠️  Warning: Could not restore original: {restore_result.get('error')}")
-                    # Intentar continuar de todas formas
+                    print(f"   Warning: Could not restore original: {restore_result.get('error')}")
             
-            # Extraer columnas numéricas para reducción
+            # Extraer datos numéricos para reducción
+            active_viz = self.viz_auto.get_active_visualization()
+            
+            if not active_viz:
+                return {'success': False, 'error': 'No active visualization'}
+            
+            # Las columnas de metadata tienen muchas más features que solo los componentes visuales
+            
+            # Extraer todas las columnas numéricas excepto generación y componentes
             df = self.df_original
             
             # Identificar columnas a excluir
             exclude_keywords = ['generation', 'gen', 'component', 'comp', 'componente', 
-                            'evolution', 'evol', 'etiqueta', 'label']
+                              'evolution', 'evol', 'etiqueta', 'label']
             
+            # Seleccionar columnas numéricas que NO sean componentes/generación
             numeric_cols = []
             for i, col in enumerate(df.columns):
                 col_lower = str(col).lower()
                 
-                # Saltar primeras 3 columnas (comp1, comp2, gen)
+                # Saltar las primeras 3 columnas (comp1, comp2, gen)
                 if i < 3:
                     continue
                 
-                # Saltar keywords excluidos
+                # Saltar columnas que contienen keywords excluidos
                 if any(kw in col_lower for kw in exclude_keywords):
                     continue
                 
@@ -369,12 +495,12 @@ class EnhancedDataProcessor:
                 except:
                     continue
             
-            print(f"📊 Preparing data for dimensionality reduction:")
-            print(f"   Numeric columns found: {len(numeric_cols)}")
+            print(f"\n📊 Preparando datos para reducción de dimensionalidad:")
+            print(f"   Columnas numéricas encontradas: {len(numeric_cols)}")
             
-            # Construir matriz de datos
+            # Si no hay suficientes columnas numéricas, usar las existentes
             if len(numeric_cols) < 2:
-                print(f"   ⚠️  Few numeric columns, using current components")
+                print(f"   ⚠️ Pocas columnas numéricas, usando componentes actuales")
                 if self.viz_auto.is_3d():
                     data_matrix = np.column_stack([
                         active_viz.values,
@@ -387,38 +513,17 @@ class EnhancedDataProcessor:
                         active_viz.values2
                     ])
             else:
-                print(f"   ✅ Using {len(numeric_cols)} numeric columns")
-                if len(numeric_cols) > 10:
-                    print(f"      First 10: {[df.columns[i] for i in numeric_cols[:10]]}")
-                else:
-                    print(f"      Columns: {[df.columns[i] for i in numeric_cols]}")
-                
+                # Construir matriz desde columnas numéricas del CSV
+                print(f"   ✅ Usando columnas: {[df.columns[i] for i in numeric_cols[:10]]}")
                 data_matrix = df.iloc[:, numeric_cols].values
                 
                 # Filtrar filas con NaN
                 valid_rows = ~np.isnan(data_matrix).any(axis=1)
-                n_invalid = (~valid_rows).sum()
+                data_matrix = data_matrix[valid_rows]
                 
-                if n_invalid > 0:
-                    print(f"   ⚠️  Removing {n_invalid} rows with NaN values")
-                    data_matrix = data_matrix[valid_rows]
-                
-                print(f"   Final dimensions: {data_matrix.shape}")
+                print(f"   Dimensiones: {data_matrix.shape}")
             
-            # 🔥 VALIDACIÓN: Dimensiones suficientes
-            if len(data_matrix) < 10:
-                return {
-                    'success': False, 
-                    'error': f'Need at least 10 valid samples, got {len(data_matrix)}'
-                }
-            
-            if data_matrix.shape[1] < 2:
-                return {
-                    'success': False, 
-                    'error': f'Need at least 2 features, got {data_matrix.shape[1]}'
-                }
-            
-            # Crear DataFrame de metadata
+            # Crear metadata DataFrame
             metadata = pd.DataFrame({
                 'generation': active_viz.generations[:len(data_matrix)],
                 'training': active_viz.train_values[:len(data_matrix)],
@@ -430,170 +535,80 @@ class EnhancedDataProcessor:
             # Inicializar reductor
             self.dim_reducer = DimensionalityReduction()
             
+            # 🔧 CORRECCIÓN: Validar dimensiones antes de preparar
+            if len(data_matrix) < 10:
+                return {'success': False, 'error': f'Need at least 10 samples, got {len(data_matrix)}'}
+            
+            if data_matrix.shape[1] < 2:
+                return {'success': False, 'error': f'Need at least 2 features, got {data_matrix.shape[1]}'}
+            
             # Preparar datos
-            print(f"\n📦 Preparing data for {method.upper()}...")
             if not self.dim_reducer.prepare_data(data_matrix, metadata, apply_scaling=True):
                 return {'success': False, 'error': 'Failed to prepare data for reduction'}
             
-            # 🔥 RE-VERIFICAR ESTADO ANTES DE APLICAR MÉTODO
-            print(f"\n🔍 Pre-method state verification:")
-            print(f"   is_loaded: {self.is_loaded}")
-            print(f"   df_original exists: {self.df_original is not None}")
-            print(f"   active_viz exists: {active_viz is not None}")
-            
-            if not self.is_loaded:
-                return {
-                    'success': False, 
-                    'error': f'State lost before applying {method}. Server may have restarted.'
-                }
-            
-            # Aplicar método de reducción
+            # Aplicar método
             method_lower = method.lower()
             reduced_data = None
             
-            print(f"\n🔄 Applying {method_lower.upper()}...")
-
             if method_lower == 'pca':
                 reduced_data = self.dim_reducer.apply_pca(n_components=n_components)
-                
             elif method_lower == 'tsne' or method_lower == 't-sne':
                 reduced_data = self.dim_reducer.apply_tsne(n_components=n_components)
-                
             elif method_lower == 'umap':
-                # 🔥 ADVERTENCIA ESPECIAL PARA UMAP
-                n_samples = len(data_matrix)
-                print(f"\n⚠️  WARNING: UMAP is computationally intensive")
-                print(f"   Dataset size: {n_samples} samples")
-                
-                if n_samples > 2000:
-                    print(f"   ⚠️  Large dataset - UMAP may be slow or fail")
-                    print(f"   Recommendation: Use PCA for datasets > 2000 samples")
-                
-                try:
-                    reduced_data = self.dim_reducer.apply_umap(n_components=n_components)
-                    
-                    if reduced_data is None:
-                        return {
-                            'success': False,
-                            'error': 'UMAP failed to complete. Try PCA or t-SNE instead.',
-                            'recommendation': 'PCA is recommended for this dataset size'
-                        }
-                        
-                except TimeoutError as e:
-                    print(f"❌ UMAP TIMEOUT: {e}")
-                    return {
-                        'success': False,
-                        'error': 'UMAP timed out. Try PCA (instant) or t-SNE (slower but stable).',
-                        'recommendation': 'Use PCA for large datasets'
-                    }
-                except MemoryError as e:
-                    print(f"❌ UMAP MEMORY ERROR: {e}")
-                    return {
-                        'success': False,
-                        'error': 'UMAP ran out of memory. Use PCA instead.',
-                        'recommendation': 'PCA handles large datasets efficiently'
-                    }
-                except Exception as e:
-                    print(f"❌ UMAP ERROR: {type(e).__name__}: {e}")
-                    import traceback
-                    traceback.print_exc()
-                    return {
-                        'success': False,
-                        'error': f'UMAP failed: {str(e)}. Try PCA or t-SNE instead.',
-                        'recommendation': 'PCA is the safest option'
-                    }
-                        
+                reduced_data = self.dim_reducer.apply_umap(n_components=n_components)
             elif method_lower == 'kernelpca':
                 reduced_data = self.dim_reducer.apply_kernelpca(n_components=n_components)
-                
             else:
                 return {'success': False, 'error': f'Unknown method: {method}'}
-
-            # Validar resultado
-            if reduced_data is None:
-                return {
-                    'success': False, 
-                    'error': f'Failed to apply {method}. Method returned None.',
-                    'hint': 'Check server logs for details'
-                }
             
-            # 🔥 CRÍTICO: PRESERVAR ESTADO INMEDIATAMENTE
-            print(f"\n✅ {method_lower.upper()} completed successfully")
-            print(f"   Reduced data shape: {reduced_data.shape}")
+            if reduced_data is None:
+                return {'success': False, 'error': f'Failed to apply {method}'}
             
             self.is_loaded = True
             self.is_processed = True
-            self.reduction_method = method_lower
-            
-            print(f"\n💾 State preserved:")
-            print(f"   is_loaded: {self.is_loaded}")
-            print(f"   is_processed: {self.is_processed}")
-            print(f"   reduction_method: {self.reduction_method}")
 
-            # Actualizar visualización con datos reducidos
-            print(f"\n🎨 Updating visualization...")
-            
+            self.reduction_method = method_lower
+
+            # 🔧 CORRECCIÓN: Actualizar SOLO si las dimensiones coinciden
             if len(reduced_data) != len(active_viz.values):
-                print(f"   ⚠️  Dimension mismatch detected:")
-                print(f"      Reduced data: {len(reduced_data)} samples")
-                print(f"      Original viz: {len(active_viz.values)} samples")
-                print(f"   Reconstructing visualization with reduced data...")
+                print(f"⚠️ Dimension mismatch: reduced={len(reduced_data)}, original={len(active_viz.values)}")
+                print("   Reconstruyendo visualización con datos reducidos...")
                 
+                # Reconstruir arrays de visualización con las filas válidas
                 valid_indices = np.where(~np.isnan(data_matrix).any(axis=1))[0]
                 
-                # Actualizar solo posiciones válidas
+                # Crear nuevos arrays con los datos reducidos
+                new_values = reduced_data[:, 0].tolist()
+                new_values2 = reduced_data[:, 1].tolist()
+                new_values3 = reduced_data[:, 2].tolist() if n_components == 3 else [None] * len(reduced_data)
+                
+                # Actualizar solo las posiciones válidas
                 for i, valid_idx in enumerate(valid_indices):
                     if valid_idx < len(active_viz.values):
-                        active_viz.values[valid_idx] = float(reduced_data[i, 0])
-                        active_viz.values2[valid_idx] = float(reduced_data[i, 1])
-                        if n_components == 3 and reduced_data.shape[1] >= 3:
-                            active_viz.values3[valid_idx] = float(reduced_data[i, 2])
-                
-                print(f"   ✅ Visualization reconstructed")
+                        active_viz.values[valid_idx] = new_values[i]
+                        active_viz.values2[valid_idx] = new_values2[i]
+                        if n_components == 3:
+                            active_viz.values3[valid_idx] = new_values3[i]
             else:
-                # Actualización directa
+                # ACTUALIZAR los valores en la visualización activa
                 if n_components >= 2:
                     active_viz.values = reduced_data[:, 0].tolist()
                     active_viz.values2 = reduced_data[:, 1].tolist()
-                    print(f"   ✅ Updated X and Y coordinates")
 
-                if n_components == 3 and reduced_data.shape[1] >= 3:
+                if n_components == 3:
                     active_viz.values3 = reduced_data[:, 2].tolist()
-                    print(f"   ✅ Updated Z coordinates (3D mode)")
 
             # Regenerar colores
             active_viz.colors = active_viz.generate_colors(active_viz.generations)
-            print(f"   ✅ Colors regenerated")
 
             # Actualizar modo si cambió
-            old_mode = self.viz_auto.get_mode()
             if n_components == 3 and not self.viz_auto.is_3d():
                 self.viz_auto.mode = '3D'
-                print(f"   ℹ️  Mode changed: 2D → 3D")
             elif n_components == 2 and self.viz_auto.is_3d():
                 self.viz_auto.mode = '2D'
-                print(f"   ℹ️  Mode changed: 3D → 2D")
-            else:
-                print(f"   ℹ️  Mode unchanged: {old_mode}")
 
             # Calcular métricas de calidad
-            print(f"\n📈 Computing quality metrics...")
-            try:
-                quality_metrics = self.dim_reducer.compute_quality_metrics()
-                print(f"   ✅ Quality metrics computed")
-                
-                if quality_metrics:
-                    if 'trustworthiness' in quality_metrics:
-                        print(f"      Trustworthiness: {quality_metrics['trustworthiness']:.3f}")
-                    if 'cumulative_variance' in quality_metrics:
-                        print(f"      Variance explained: {quality_metrics['cumulative_variance']:.3f}")
-            except Exception as e:
-                print(f"   ⚠️  Could not compute quality metrics: {e}")
-                quality_metrics = {}
-
-            print(f"\n{'='*60}")
-            print(f"✅ DIMENSIONALITY REDUCTION COMPLETED SUCCESSFULLY")
-            print(f"{'='*60}\n")
+            quality_metrics = self.dim_reducer.compute_quality_metrics()
 
             return {
                 'success': True,
@@ -601,43 +616,14 @@ class EnhancedDataProcessor:
                 'components': n_components,
                 'rows_processed': reduced_data.shape[0],
                 'quality_metrics': quality_metrics,
-                'message': f'{method.upper()} applied successfully',
-                'mode': self.viz_auto.get_mode()
+                'message': f'{method.upper()} applied successfully'
             }
 
-        except TimeoutError as e:
-            print(f"\n❌ TIMEOUT ERROR: {e}")
-            return {'success': False, 'error': str(e)}
-            
-        except MemoryError as e:
-            print(f"\n❌ MEMORY ERROR: {e}")
-            return {
-                'success': False, 
-                'error': 'Insufficient memory. Try PCA or reduce dataset size.',
-                'recommendation': 'PCA is memory-efficient for large datasets'
-            }
-            
         except Exception as e:
-            print(f"\n{'='*60}")
-            print(f"❌ EXCEPTION in apply_dimensionality_reduction:")
-            print(f"{'='*60}")
-            print(f"   Type: {type(e).__name__}")
-            print(f"   Message: {str(e)}")
-            print(f"{'='*60}")
             import traceback
             traceback.print_exc()
-            print(f"{'='*60}\n")
-            
-            # 🔥 IMPORTANTE: NO cambiar is_loaded aquí - mantener el estado
-            # Solo reportar el error sin corromper el estado
-            
-            return {
-                'success': False, 
-                'error': f'Error applying reduction: {str(e)}',
-                'error_type': type(e).__name__,
-                'hint': 'Check server console for detailed traceback'
-            }
-
+            return {'success': False, 'error': f'Error applying reduction: {str(e)}'}
+    
     def _restore_original_visualization(self) -> Dict:
         """
         Restaura la visualización al estado original del CSV
@@ -662,29 +648,29 @@ class EnhancedDataProcessor:
             if self.original_viz_backup['values3'] is not None:
                 active_viz.values3 = self.original_viz_backup['values3'].copy()
             
-            #active_viz.colors = self.original_viz_backup['colors'].copy()
             active_viz.colors = active_viz.generate_colors(active_viz.generations)
             
-            # Restaurar modo si cambió
-            self.viz_auto.mode = self.original_viz_backup['mode']
+            # ✅ El modo ya está establecido correctamente por el CSV - NO tocarlo
+            current_mode = self.viz_auto.mode
             
             # Limpiar reductor
             self.dim_reducer = None
             self.reduction_method = None
             
-            print("✅ Original CSV visualization restored")
+            print(f"✅ Original CSV visualization restored")
+            print(f"   Current mode (from CSV structure): {current_mode}")
             
             return {
                 'success': True,
                 'message': 'Original CSV data restored successfully',
-                'mode': self.original_viz_backup['mode']
+                'mode': current_mode
             }
-            
+        
         except Exception as e:
             import traceback
             traceback.print_exc()
             return {'success': False, 'error': f'Error restoring: {str(e)}'}
-
+        
     def get_visualization_data(self) -> Dict:
         """
         Obtiene datos para visualización en formato JSON
@@ -762,8 +748,8 @@ class EnhancedDataProcessor:
                         point['is_best'] = False
 
                 if active_viz.expressions[i] is not None and active_viz.expressions[i] != '':
-                    point['expression'] = str(active_viz.expressions[i])
-
+                    point['expression'] = str(active_viz.expressions[i])               
+                
                 generations_data[gen_key]['points'].append(point)
             
             return {
@@ -832,30 +818,39 @@ class EnhancedDataProcessor:
         except Exception as e:
             return {'success': False, 'error': f'Error computing statistics: {str(e)}'}
     
-    def get_convergence_data(self) -> Dict:
+    def get_convergence_data(self) -> Optional[Dict]:
         """
-        Obtiene datos para el gráfico de convergencia
+        Obtiene los datos de convergencia del módulo de estadísticas
         
         Returns:
-            Dict con datos de evolución del fitness
+            Dict con datos de convergencia o None si no hay datos
         """
         if not self.stats_module:
-            return {'success': False, 'error': 'Statistics module not initialized'}
+            print("❌ Statistics module not initialized")
+            return None
         
         try:
-            evolution = self.stats_module.get_fitness_evolution()
+            # 🔥 LLAMAR AL MÉTODO CORRECTO
+            convergence_data = self.stats_module.get_convergence_data()
             
-            if not evolution:
-                return {'success': False, 'error': 'No convergence data available'}
+            if not convergence_data:
+                print("❌ No convergence data returned from stats module")
+                return None
             
+            print(f"✅ Convergence data retrieved: {len(convergence_data.get('generation', []))} points")
+            
+            # ✅ Retornar con estructura esperada por frontend
             return {
                 'success': True,
-                'convergence_data': evolution
+                'convergence_data': convergence_data
             }
             
         except Exception as e:
-            return {'success': False, 'error': f'Error getting convergence data: {str(e)}'}
-    
+            print(f"❌ Error in get_convergence_data: {e}")
+            import traceback
+            traceback.print_exc()
+            return None
+
     def get_animated_figure_data(self) -> Dict:
         """
         Genera datos para figura animada de Plotly

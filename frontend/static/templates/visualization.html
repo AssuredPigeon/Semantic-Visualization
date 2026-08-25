@@ -16,10 +16,11 @@
     along with this program.  If not, see <http://www.gnu.org/licenses/>.-->
 <!DOCTYPE html>
 <html lang="en" class="dark">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>GSGP Semantic Visualization</title>
+    <title>Semantic Visualization</title>
 
     <!-- Plotly.js -->
     <script src="https://cdn.plot.ly/plotly-1.58.5.min.js"></script>
@@ -28,26 +29,38 @@
     <!-- KaTeX -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/katex.min.css">
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/katex.min.js"></script>
-    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/contrib/auto-render.min.js" 
+    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/contrib/auto-render.min.js"
         onload="renderMathInElement(document.body);"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gifshot@0.4.5/dist/gifshot.min.js"></script>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+    <script src="{{ url_for('static', filename='js/i18n.js') }}"></script>
 </head>
+
 <body class="bg-gradient-to-br from-[#0f1419] via-[#1a2332] to-[#1e2837] min-h-screen text-white">
-    <aside class="fixed left-0 top-0 h-full w-60 bg-gradient-to-b from-[#1a2332] to-[#0f1419] shadow-2xl border-r border-indigo-500/10 overflow-y-auto z-50">
+    <aside
+        class="fixed left-0 top-0 h-full w-60 bg-gradient-to-b from-[#1a2332] to-[#0f1419] shadow-2xl border-r border-indigo-500/10 overflow-y-auto z-50">
         <div class="p-6">
-            <h3 class="text-lg font-semibold text-indigo-400 mt-8 mb-4">Visualization Controls</h3>
-            
+            <h3 class="text-lg font-semibold text-indigo-400 mt-8 mb-4" data-i18n="vizControls">Visualization Controls
+            </h3>
+
             <!-- Reduction Method -->
             <div class="items-center">
-                <h4 class="text-sm font-semibold text-indigo-300 border-b border-indigo-500/20 pb-2 mt-5">Reduction Method</h4>
-                <input type="range" id="reduction-method" min="0" max="4" value="0" class="w-full mt-4 h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-indigo-600">
-                <span id="m-reduction" class="flex  bg-white text-[#2C4A5E] font-bold rounded p-1 mt-2 text-sm min-w-[50px] text-center">None</span>
+                <h4 class="text-sm font-semibold text-indigo-300 border-b border-indigo-500/20 pb-2 mt-5"
+                    data-i18n="reductionMethod">Reduction
+                    Method</h4>
+                <input type="range" id="reduction-method" min="0" max="4" value="0"
+                    class="w-full mt-4 h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-indigo-600">
+                <span id="m-reduction"
+                    class="flex  bg-white text-[#2C4A5E] font-bold rounded p-1 mt-2 text-sm min-w-[50px] text-center">None</span>
             </div>
 
             <!-- Paleta de colores -->
             <div class="space-y-4">
-                <h4 class="text-sm font-semibold text-indigo-300 border-b border-indigo-500/20 pb-2 mt-5">Color Palette</h4>
-                <select id="color-palette" class="w-full bg-[#1e2837] border border-indigo-500/30 rounded-lg px-4 py-2 text-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <h4 class="text-sm font-semibold text-indigo-300 border-b border-indigo-500/20 pb-2 mt-5"
+                    data-i18n="colorPalette">Color Palette
+                </h4>
+                <select id="color-palette"
+                    class="w-full bg-[#1e2837] border border-indigo-500/30 rounded-lg px-4 py-2 text-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500">
                     <option value="viridis">Viridis</option>
                     <option value="plasma">Plasma</option>
                     <option value="inferno">Inferno</option>
@@ -56,44 +69,56 @@
                     <option value="blue-red">Blue-Red</option>
                     <option value="purple-pink">Purple-Pink</option>
                     <option value="spectrum" selected>Spectrum</option>
-                </select>            
+                </select>
             </div>
 
             <!-- Checkboxes -->
             <div class="space-y-3">
-                <h4 class="text-sm font-semibold text-indigo-300 border-b border-indigo-500/20 pb-2 mt-5">Status</h4>
-                    
+                <h4 class="text-sm font-semibold text-indigo-300 border-b border-indigo-500/20 pb-2 mt-5"
+                    data-i18n="status">Status</h4>
+
                 <label class="flex items-center space-x-3 cursor-pointer">
                     <input type="checkbox" id="table-selection" class="w-4 h-4 rounded text-indigo-600">
-                    <span class="text-gray-300 text-sm">Table Selection Mode</span>
+                    <span class="text-gray-300 text-sm" data-i18n="tableSelectionMode">Table Selection Mode</span>
                 </label>
-                    
+
                 <label class="flex items-center space-x-3 cursor-pointer">
                     <input type="checkbox" id="enable-hover" checked class="w-4 h-4 rounded text-indigo-600">
-                    <span class="text-gray-300 text-sm">Enable Hover</span>
+                    <span class="text-gray-300 text-sm" data-i18n="enableHover">Enable Hover</span>
                 </label>
-                    
+
                 <label class="flex items-center space-x-3 cursor-pointer">
                     <input type="checkbox" id="hide-symbolic" class="w-4 h-4 rounded text-indigo-600">
-                    <span class="text-gray-300 text-sm">Hide Symbolic Model</span>
+                    <span class="text-gray-300 text-sm" data-i18n="hideSymbolicModel">Hide Symbolic Model</span>
                 </label>
-            </div>   
-            
+            </div>
+
             <!-- Scale Slider -->
             <div class="space-y-2 mt-5">
-                <h4 class="text-sm font-semibold text-indigo-300 border-b border-indigo-500/20 pb-2">Change Scale</h4>
-                <input type="range" id="scale-slider" min="0" max="100" value="50" class="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-indigo-600">
+                <h4 class="text-sm font-semibold text-indigo-300 border-b border-indigo-500/20 pb-2"
+                    data-i18n="changeScale">Change Scale</h4>
+                <input type="range" id="scale-slider" min="0" max="100" value="50"
+                    class="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-indigo-600">
                 <div class="flex justify-between text-xs text-gray-400">
                     <span>0.0</span>
                     <span>0.5</span>
                     <span>1.0</span>
                 </div>
-            </div>       
+            </div>
 
-            <button id="reset-btn" class=" mt-5 w-full bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white font-semibold py-2 px-4 rounded-lg transition-all duration-300">
-                Reset to Defaults
+            <button id="reset-btn"
+                class=" mt-5 w-full bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white font-semibold py-2 px-4 rounded-lg transition-all duration-300">
+                <span data-i18n="resetDefaults">Reset to Defaults</span>
             </button>
-            
+            <button id="exit-btn"
+                class="mt-3 w-full bg-gradient-to-r from-indigo-600 to-purple-700 hover:from-purple-700 hover:to-indigo-800 text-white font-semibold py-2 px-4 rounded-lg transition-all duration-300 flex items-center justify-center gap-2">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1">
+                    </path>
+                </svg>
+                <span data-i18n="exitHome">Exit to Home</span>
+            </button>
         </div>
     </aside>
 
@@ -101,16 +126,29 @@
 
         <div id="main-app">
             <!-- Navigation Tabs -->
-            <div class="flex space-x-2 bg-[#1e2837]/50 p-2 rounded-xl mb-4">
-                <button class="main-tab-btn active px-6 py-3 rounded-lg font-medium transition-all duration-300" data-maintab="visualization">Visualization</button>
-                <button class="main-tab-btn px-6 py-3 rounded-lg font-medium transition-all duration-300" data-maintab="statistics">Statistics</button>
-                <button class="main-tab-btn px-6 py-3 rounded-lg font-medium transition-all duration-300" data-maintab="reduction">Dimensionality Reduction</button>
-                <button class="main-tab-btn px-6 py-3 rounded-lg font-medium transition-all duration-300" data-maintab="columns">Column Configuration</button>
+            <div class="flex space-x-2 bg-[#1e2837]/50 p-2 rounded-xl mb-4 items-center">
+                <button class="main-tab-btn active px-6 py-3 rounded-lg font-medium transition-all duration-300"
+                    data-maintab="visualization" data-i18n="visualization">Visualization</button>
+                <button
+                    class="main-tab-btn px-6 py-3 rounded-lg font-medium transition-all duration-300 flex items-center gap-2"
+                    data-maintab="focusmode" id="focusmode-tab-btn">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+                    </svg>
+                    <span data-i18n="focusMode">Focus Mode</span>
+                </button>
+                <!-- Language Toggle -->
+                <div class="ml-auto">
+                    <button id="langToggleBtn" onclick="toggleLanguage()"
+                        class="px-3 py-1.5 rounded-lg bg-indigo-600/40 hover:bg-indigo-500/60 border border-indigo-500/30 text-indigo-200 text-xs font-bold tracking-wider transition-all duration-200"
+                        title="Switch to Spanish">ES</button>
+                </div>
             </div>
-            
+
             <!-- Visualization Tab -->
             <div id="main-visualization" class="main-tab-pane">
-                
+
                 <div class="grid grid-cols-12 gap-4">
                     <!-- Legend Column -->
                     <div id="legend-column" class="col-span-2">
@@ -118,56 +156,173 @@
                             <div id="legend-container" class="space-y-2 max-h-96 overflow-y-auto"></div>
                         </div>
                     </div>
-                    
-                    <!-- Main Plot Column -->
-                    <div id="plot-column" class="col-span-7 ">
-                            <div id="main-plot" class="w-full h-[450px] bg-[#0f1419] rounded-lg"></div>
-                    </div>     
 
-                    <!-- Controls Column -->   
-                    <div id="controls-column" class="col-span-3 bg-[#1e2837]/60 rounded-xl p-4 border border-indigo-500/10">
-                                <h4 class="font-bold text-indigo-400 mb-2 pb-1 border-b border-indigo-500/30 uppercase tracking-wider">Controls</h4>                            
+                    <!-- Main Plot Column -->
+                    <div id="plot-column" class="col-span-7 relative">
+                        <div id="main-plot" class="w-full h-[450px] bg-[#0f1419] rounded-lg"></div>
+                        <button onclick="downloadPlotGif('main-plot', 'scatter')"
+                            class="absolute bottom-3 left-3 bg-white/10 hover:bg-white/20 backdrop-blur-sm text-white/60 hover:text-white text-[10px] px-2 py-1 rounded border border-white/10 z-10 transition-all duration-200"
+                            title="Download animation as GIF">
+                            GIF
+                        </button>
+                        <button onclick="downloadPlotPng('main-plot', 'scatter')"
+                            class="absolute bottom-3 left-[70px] bg-white/10 hover:bg-white/20 backdrop-blur-sm text-white/60 hover:text-white text-[10px] px-2 py-1 rounded border border-white/10 z-10 transition-all duration-200"
+                            title="Download as PNG">
+                            PNG
+                        </button>
+                        <button id="rotateButton"
+                            class="absolute bottom-3 left-[136px] bg-white/10 hover:bg-white/20 backdrop-blur-sm text-white/60 hover:text-white text-[10px] px-2 py-1 rounded border border-white/10 z-10 transition-all duration-200 hidden"
+                            title="Toggle 3D rotation">
+                            Rotate
+                        </button>
+                    </div>
+
+                    <!-- Controls Column -->
+                    <div id="controls-column"
+                        class="col-span-3 bg-[#1e2837]/60 rounded-xl p-4 border border-indigo-500/10">
+                        <h4 class="font-bold text-indigo-400 mb-2 pb-1 border-b border-indigo-500/30 uppercase tracking-wider"
+                            data-i18n="controls">Controls</h4>
                         <div class="grid grid-cols-2 gap-4 mt-4 ">
-                                <button id="playButton" class="flex-1 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white font-semibold py-2 px-4 rounded-lg transition-all duration-300">
-                                    Play
-                                </button>
-                                <button id="showAllButton" class="flex-1 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white font-semibold py-2 px-4 rounded-lg transition-all duration-300">
-                                    Show All
-                                </button>
-                            </div>
-                            
-                            <!-- Slider de generaciÃ³n -->
-                            <div class="mb-3">
-                                <label class="block text-white mt-4 text-sm font-medium mb-2 italic">Show up to generation:</label>
-                                <div class="flex items-center gap-3">
-                                    <input type="range" id="myRange" min="0" max="200" value="0" step="10"  
-                                        class="flex-1 h-2 bg-[#052942] border-2 border-indigo-500 rounded-lg appearance-none cursor-pointer accent-[#fff]">
-                                    <span id="myValue" class="bg-white text-[#2C4A5E] font-bold px-3 py-1 rounded text-sm min-w-[50px] text-center">0</span>
-                                </div>
-                            </div>
-                            
-                            <!-- Botones adicionales -->
-                            <button id="evolutionButton" class="w-full bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white font-semibold py-2 px-4 rounded-lg transition-all duration-300">
-                                Evolution of Best<br>Solution
+                            <button id="playButton"
+                                class="flex-1 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white font-semibold py-2 px-4 rounded-lg transition-all duration-300"
+                                data-i18n="play">
+                                Play
                             </button>
-                            
-                            <button id="convergenceButton" class="w-full bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white font-semibold py-2 px-4 rounded-lg transition-all duration-300 mt-2">
-                                Add Convergence
+                            <button id="showAllButton"
+                                class="flex-1 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white font-semibold py-2 px-4 rounded-lg transition-all duration-300"
+                                data-i18n="showAll">
+                                Show All
                             </button>
+
+                        </div>
+
+                        <!-- Slider de generaciÃ³n -->
+                        <div class="mb-3">
+                            <label class="block text-white mt-4 text-sm font-medium mb-2 italic"
+                                data-i18n="showUpToGen">Show up to
+                                generation:</label>
+                            <div class="flex items-center gap-3">
+                                <input type="range" id="myRange" min="0" max="200" value="0" step="10"
+                                    class="flex-1 h-2 bg-[#052942] border-2 border-indigo-500 rounded-lg appearance-none cursor-pointer accent-[#fff]">
+                                <span id="myValue"
+                                    class="bg-white text-[#2C4A5E] font-bold px-3 py-1 rounded text-sm min-w-[50px] text-center">0</span>
                             </div>
+                        </div>
+
+                        <!-- Botones adicionales -->
+                        <button id="evolutionButton"
+                            class="w-full bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white font-semibold py-2 px-4 rounded-lg transition-all duration-300">
+                            <span data-i18n="evolutionBest">Evolution of Best</span><br><span
+                                data-i18n="solution">Solution</span>
+                        </button>
+
+                        <button id="convergenceButton"
+                            class="w-full bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white font-semibold py-2 px-4 rounded-lg transition-all duration-300 mt-2">
+                            <span data-i18n="addConvergence">Add Convergence</span>
+                        </button>
+
+                        <button id="toggle3dGenButton"
+                            class="w-full bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-700 hover:to-purple-800 text-white font-semibold py-2 px-4 rounded-lg transition-all duration-300 mt-2">
+                            <span data-i18n="threeDGenView">3D Generation View</span>
+                        </button>
+
+                        <button id="interpretButton"
+                            class="w-full bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-teal-700 hover:to-emerald-800 text-white font-semibold py-2 px-4 rounded-lg transition-all duration-300 mt-4 flex items-center justify-center gap-2">
+                            <span data-i18n="aiInterpret">AI Interpret</span>
+                        </button>
+                        <p id="interpretStatus" class="text-xs text-gray-400 mt-1 text-center hidden"></p>
+
                     </div>
-                </div>
-                
-                <!-- Convergence Plot -->
-                <div id="convergence-column" class="hidden mt-8">
-                    <div class="max-w-4xl mx-auto">
-                        <div id="convergenceDiv" class="w-[650px] h-[450px] bg-[#0f1419] ml-20 rounded-lg"></div>
-                    </div>
-                </div>
                 </div>
             </div>
-            
-            <!-- Statistics Tab -->
+
+            <!-- Convergence Plot -->
+            <div id="convergence-column" class="hidden mt-8">
+                <div class="max-w-4xl mx-auto relative">
+                    <div id="convergenceDiv" class="w-[650px] h-[450px] bg-[#0f1419] ml-20 rounded-lg"></div>
+                    <button onclick="downloadPlotGif('convergenceDiv', 'convergence')"
+                        class="absolute bottom-3 left-[100px] bg-white/10 hover:bg-white/20 backdrop-blur-sm text-white/60 hover:text-white text-[10px] px-2 py-1 rounded border border-white/10 z-10 transition-all duration-200"
+                        title="Download convergence animation as GIF">
+                        📥 GIF
+                    </button>
+                    <button onclick="downloadPlotPng('convergenceDiv', 'convergence')"
+                        class="absolute bottom-3 left-[165px] bg-white/10 hover:bg-white/20 backdrop-blur-sm text-white/60 hover:text-white text-[10px] px-2 py-1 rounded border border-white/10 z-10 transition-all duration-200"
+                        title="Download as PNG">
+                        🖼️ PNG
+                    </button>
+                </div>
+            </div>
+        </div>
+        </div>
+
+        <!-- ===== FOCUS MODE TAB ===== -->
+        <div id="main-focusmode" class="main-tab-pane hidden">
+
+            <!-- Compact single-row floating toolbar -->
+            <div id="focus-toolbar" class="fixed top-2 left-1/2 -translate-x-1/2 z-[100]
+                       bg-[#1a2332]/95 backdrop-blur-md border border-indigo-500/25
+                       rounded-xl shadow-2xl flex items-center gap-1 px-3 overflow-hidden" style="height:44px;">
+
+
+                <!-- brand -->
+                <svg class="w-3.5 h-3.5 text-indigo-400 flex-shrink-0" fill="none" stroke="currentColor"
+                    viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+                </svg>
+                <span class="text-indigo-300 font-semibold text-[10px] tracking-widest uppercase mr-1 whitespace-nowrap"
+                    data-i18n="focus">Focus</span>
+                <div class="w-px h-5 bg-indigo-500/20 flex-shrink-0 mx-0.5"></div>
+                <button id="focus-playButton"
+                    class="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium transition-all duration-200 flex-shrink-0">
+                    <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M8 5v14l11-7z" />
+                    </svg><span data-i18n="play">Play</span>
+                </button>
+                <button id="focus-showAllButton"
+                    class="px-2.5 py-1 rounded-lg bg-indigo-600/60 hover:bg-indigo-500 text-white text-xs font-medium transition-all duration-200 whitespace-nowrap flex-shrink-0"
+                    data-i18n="showAll">Show
+                    All</button>
+                <div class="w-px h-5 bg-indigo-500/20 flex-shrink-0 mx-0.5"></div>
+                <span class="text-gray-500 text-[9px] uppercase tracking-wider whitespace-nowrap flex-shrink-0"
+                    data-i18n="gen">Gen</span>
+                <input type="range" id="focus-myRange" min="0" max="200" value="0" step="10"
+                    class="w-24 h-1.5 bg-[#052942] border border-indigo-500/40 rounded-lg appearance-none cursor-pointer accent-indigo-400 flex-shrink-0">
+                <span id="focus-myValue"
+                    class="bg-indigo-900/50 border border-indigo-500/30 text-indigo-200 font-bold px-1.5 py-0.5 rounded text-[10px] min-w-[32px] text-center flex-shrink-0">0</span>
+                <div class="w-px h-5 bg-indigo-500/20 flex-shrink-0 mx-0.5"></div>
+                <button id="focus-evolutionButton"
+                    class="px-2.5 py-1 rounded-lg bg-purple-700/70 hover:bg-purple-600 border border-purple-500/25 text-white text-xs font-medium transition-all duration-200 whitespace-nowrap flex-shrink-0"
+                    data-i18n="evolution">Evolution</button>
+                <button id="focus-3dButton"
+                    class="px-2.5 py-1 rounded-lg bg-purple-700/70 hover:bg-purple-600 border border-purple-500/25 text-white text-xs font-medium transition-all duration-200 whitespace-nowrap flex-shrink-0"
+                    data-i18n="threeDView">3D
+                    View</button>
+                <button id="focus-convergenceButton"
+                    class="px-2.5 py-1 rounded-lg bg-purple-700/70 hover:bg-purple-600 border border-purple-500/25 text-white text-xs font-medium transition-all duration-200 whitespace-nowrap flex-shrink-0"
+                    data-i18n="convergence">Convergence</button>
+                <div class="w-px h-5 bg-indigo-500/20 flex-shrink-0 mx-0.5"></div>
+                <button id="focus-exit-btn"
+                    class="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-gray-700/50 hover:bg-gray-600 border border-gray-600/30 text-gray-400 hover:text-white text-xs font-medium transition-all duration-200 flex-shrink-0">
+                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M6 18L18 6M6 6l12 12" />
+                    </svg><span data-i18n="exit">Exit</span>
+                </button>
+            </div>
+
+            <!-- Side-by-side chart area -->
+            <div id="focus-charts-row" class="flex gap-2" style="margin-top:0; height:calc(100vh - 56px);">
+                <div id="focus-main-plot" class="flex-1 bg-[#0f1419] rounded-xl min-w-0" style="height:100%;"></div>
+                <div id="focus-convergence-panel" class="hidden bg-[#0f1419] rounded-xl flex-shrink-0"
+                    style="width:40%; height:100%;">
+                    <div id="focus-convergenceDiv" style="width:100%;height:100%;"></div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Statistics Tab 
             <div id="main-statistics" class="main-tab-pane hidden">
                 <h2 class="text-3xl font-bold mb-6">Statistics</h2>
                 <div class="bg-[#1e2837]/40 rounded-xl p-8 border border-indigo-500/10">
@@ -175,7 +330,7 @@
                 </div>
             </div>
             
-            <!-- Dimensionality Reduction Tab -->
+             Dimensionality Reduction Tab 
             <div id="main-reduction" class="main-tab-pane hidden">
                 <h2 class="text-3xl font-bold mb-6">Dimensionality Reduction</h2>
                 <div class="bg-[#1e2837]/40 rounded-xl p-8 border border-indigo-500/10">
@@ -183,66 +338,323 @@
                 </div>
             </div>
             
-            <!-- Column Configuration Tab -->
+             Column Configuration Tab 
             <div id="main-columns" class="main-tab-pane hidden">
                 <h2 class="text-3xl font-bold mb-6">Column Configuration</h2>
                 <div class="bg-[#1e2837]/40 rounded-xl p-8 border border-indigo-500/10">
                     <p class="text-lg text-indigo-300 mb-6">Edit Columns From CSV File</p>
                     <p class="text-gray-400 mb-8">Select the columns you want <strong>by clicking</strong> on them.</p>
                     
-                    <div class="overflow-x-auto">
+                    <div class="overflow-x-auto max-h-[500px]" id="column-config-table-container">
                         <table class="w-full text-left">
-                            <thead class="bg-indigo-900/30">
+                            <thead class="bg-indigo-900/30 sticky top-0">
                                 <tr>
                                     <th class="px-6 py-3 text-indigo-300 font-semibold">Data</th>
-                                    <th class="px-6 py-3 text-indigo-300 font-semibold">CSV Column</th>
+                                    <th class="px-6 py-3 text-indigo-300 font-semibold text-center">CSV Column</th>
                                 </tr>
                             </thead>
-                            <tbody class="divide-y divide-indigo-500/10">
-                                <tr class="hover:bg-indigo-500/5 cursor-pointer">
-                                    <td class="px-6 py-3 text-gray-300">Component 1</td>
-                                    <td class="px-6 py-3 text-gray-300">0</td>
-                                </tr>
-                                <tr class="bg-indigo-500/10 hover:bg-indigo-500/20 cursor-pointer">
-                                    <td class="px-6 py-3 text-indigo-300 font-medium">Component 2</td>
-                                    <td class="px-6 py-3 text-indigo-300 font-medium">1</td>
-                                </tr>
-                                <tr class="hover:bg-indigo-500/5 cursor-pointer">
-                                    <td class="px-6 py-3 text-gray-300">Generation</td>
-                                    <td class="px-6 py-3 text-gray-300">2</td>
-                                </tr>
-                                <tr class="opacity-50">
-                                    <td class="px-6 py-3 text-gray-500">GBest</td>
-                                    <td class="px-6 py-3 text-red-400">✗</td>
-                                </tr>
-                                <tr class="opacity-50">
-                                    <td class="px-6 py-3 text-gray-500">Training</td>
-                                    <td class="px-6 py-3 text-red-400">✗</td>
-                                </tr>
+                            <tbody id="column-config-table-body" class="divide-y divide-indigo-500/10">
                             </tbody>
                         </table>
                     </div>
                     
                     <div class="flex gap-4 mt-6">
-                        <button class="flex-1 bg-gray-700 hover:bg-gray-600 text-white font-semibold py-3 px-6 rounded-lg transition-all duration-300">
+                        <button id="column-config-toggle-all" class="flex-1 bg-gray-700 hover:bg-gray-600 text-white font-semibold py-3 px-6 rounded-lg transition-all duration-300">
                             Toggle All
                         </button>
-                        <button class="flex-1 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white font-semibold py-3 px-6 rounded-lg transition-all duration-300">
-                            Confirm
+                        <button id="column-config-confirm" class="flex-1 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white font-semibold py-3 px-6 rounded-lg transition-all duration-300">
+                            Save Configuration
+                        </button>
+                        <button id="column-config-reload" class="flex-1 bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white font-semibold py-3 px-6 rounded-lg transition-all duration-300">
+                            <svg class="inline w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                            </svg>
+                            Reload Data
                         </button>
                     </div>
                 </div>
-            </div>
+            </div>-->
         </div>
 
     </main>
     <footer>
         <div class="text-center text-gray-500 text-sm py-4">
-            &copy; 2020 Diana Sarai Hernandez Fierro, Jose Manuel Muñoz Contreras, Leonardo Trujillo
+            &copy; 2020 Jose Manuel Muñoz Contreras, Leonardo Trujillo, Diana Sarai Hernandez Fierro, Daniel Tornero
+            Solano, Ainy Contreras Mendoza
         </div>
     </footer>
-<script src="{{ url_for('static', filename='js/script.js') }}"></script>
-<script src="{{ url_for('static', filename='js/statistics.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/statistics.js') }}"></script>
+    <script>
+        // ========== FOCUS MODE LOGIC ==========
+        (function () {
+            const aside = document.querySelector('aside');
+            const mainEl = document.querySelector('main');
+            const footer = document.querySelector('footer');
+
+            let focusConvergenceVisible = false;
+
+            // ── helpers ────────────────────────────────────────────────────────────
+            function focusLayout(extra) {
+                return Object.assign({
+                    paper_bgcolor: '#0f1419',
+                    plot_bgcolor: '#0f1419',
+                    font: { color: '#e2e8f0', size: 12 },
+                    margin: { t: 40, r: 20, b: 40, l: 50 },
+                    autosize: true
+                }, extra || {});
+            }
+
+            // Mirror main-plot → focus-main-plot (copies all traces + layout)
+            function mirrorMainPlot() {
+                const src = document.getElementById('main-plot');
+                const dst = document.getElementById('focus-main-plot');
+                if (!src || !dst || !window.Plotly) return;
+                const data = src.data || [];
+                const layout = Object.assign({}, src.layout || {}, focusLayout());
+                Plotly.react(dst, data, layout, { responsive: true });
+            }
+
+            // ── slider sync ────────────────────────────────────────────────────────
+            function syncFocusSlider() {
+                const src = document.getElementById('myRange');
+                const dst = document.getElementById('focus-myRange');
+                const srcVal = document.getElementById('myValue');
+                const dstVal = document.getElementById('focus-myValue');
+                if (!src || !dst) return;
+                dst.max = src.max;
+                dst.value = src.value;
+                if (dstVal && srcVal) dstVal.textContent = srcVal.textContent;
+            }
+
+            function wireFocusRange() {
+                const focusRange = document.getElementById('focus-myRange');
+                const mainRange = document.getElementById('myRange');
+                const focusVal = document.getElementById('focus-myValue');
+                const mainVal = document.getElementById('myValue');
+                if (!focusRange || !mainRange) return;
+
+                // Focus slider → trigger main slider → main JS re-renders → afterplot → mirror
+                focusRange.addEventListener('input', () => {
+                    mainRange.value = focusRange.value;
+                    if (focusVal) focusVal.textContent = focusRange.value;
+                    if (mainVal) mainVal.textContent = focusRange.value;
+                    mainRange.dispatchEvent(new Event('input'));
+                });
+                // Main slider moved (e.g. Play) → keep focus in sync
+                mainRange.addEventListener('input', () => {
+                    focusRange.value = mainRange.value;
+                    if (focusVal) focusVal.textContent = mainRange.value;
+                });
+            }
+
+            // ── convergence (right panel) ──────────────────────────────────────────
+            async function loadFocusConvergence() {
+                const panel = document.getElementById('focus-convergence-panel');
+                const divId = 'focus-convergenceDiv';
+
+                try {
+                    const [convRes, vizRes] = await Promise.all([
+                        fetch('/api/convergence').then(r => r.json()),
+                        fetch('/visualize').then(r => r.json())
+                    ]);
+
+                    if (!convRes.success) { alert('No convergence data available'); return; }
+
+                    const data = convRes.convergence_data;
+                    const layout = {
+                        title: { text: 'Fitness Convergence', font: { size: 16, color: 'white' } },
+                        xaxis: { title: 'Generation', color: 'white', gridcolor: 'rgba(255,255,255,0.08)' },
+                        yaxis: { title: 'Fitness', color: 'white', gridcolor: 'rgba(255,255,255,0.08)' },
+                        paper_bgcolor: '#0f1419',
+                        plot_bgcolor: '#0f1419',
+                        font: { color: 'white' },
+                        margin: { l: 55, r: 20, t: 50, b: 50 },
+                        hovermode: 'closest',
+                        legend: { font: { color: 'white' } }
+                    };
+                    const config = { responsive: true, displayModeBar: true, displaylogo: false, scrollZoom: true };
+
+                    await Plotly.newPlot(divId, [], layout, config);
+
+                    // Build traces using generation colours from visualization data
+                    const traces = [];
+                    if (vizRes.success && vizRes.generations) {
+                        const entries = Object.entries(vizRes.generations)
+                            .sort((a, b) => a[1].generation_number - b[1].generation_number)
+                            .filter(([, g]) => g.generation_number >= 0);
+
+                        for (let i = 0; i < entries.length; i++) {
+                            const [, genData] = entries[i];
+                            const gn = genData.generation_number;
+                            const si = data.generation.indexOf(gn);
+                            const ei = i < entries.length - 1
+                                ? data.generation.indexOf(entries[i + 1][1].generation_number)
+                                : data.generation.length - 1;
+                            if (si === -1 || ei === -1) continue;
+
+                            traces.push({
+                                x: data.generation.slice(si, ei + 1),
+                                y: data.best_fitness.slice(si, ei + 1),
+                                mode: 'lines+markers', name: 'Best Fitness',
+                                line: { color: genData.color, width: 3 },
+                                marker: { size: 5, color: genData.color },
+                                showlegend: i === 0, legendgroup: 'best',
+                                hovertemplate: '<b>Gen %{x}</b><br>Best: %{y:.4f}<extra></extra>'
+                            });
+                            traces.push({
+                                x: data.generation.slice(si, ei + 1),
+                                y: data.mean_fitness.slice(si, ei + 1),
+                                mode: 'lines', name: 'Mean Fitness',
+                                line: { color: genData.color, width: 2, dash: 'dash' },
+                                opacity: 0.5, showlegend: i === 0, legendgroup: 'mean',
+                                hovertemplate: '<b>Gen %{x}</b><br>Mean: %{y:.4f}<extra></extra>'
+                            });
+                        }
+                    } else {
+                        // Fallback: single colour
+                        traces.push({
+                            x: data.generation, y: data.best_fitness,
+                            mode: 'lines+markers', name: 'Best Fitness',
+                            line: { color: '#6366f1', width: 3 }, marker: { size: 5 }
+                        });
+                        if (data.mean_fitness) traces.push({
+                            x: data.generation, y: data.mean_fitness,
+                            mode: 'lines', name: 'Mean Fitness',
+                            line: { color: '#a78bfa', width: 2, dash: 'dash' }, opacity: 0.6
+                        });
+                    }
+
+                    // Animate traces one by one
+                    for (const t of traces) {
+                        Plotly.addTraces(divId, t);
+                        await new Promise(r => setTimeout(r, 80));
+                    }
+
+                } catch (err) {
+                    console.error('Focus convergence error:', err);
+                }
+            }
+
+            function wireFocusConvergence() {
+                const btn = document.getElementById('focus-convergenceButton');
+                const panel = document.getElementById('focus-convergence-panel');
+                if (!btn || !panel) return;
+
+                btn.addEventListener('click', async () => {
+                    focusConvergenceVisible = !focusConvergenceVisible;
+
+                    if (focusConvergenceVisible) {
+                        panel.classList.remove('hidden');
+                        btn.textContent = 'Hide Convergence';
+                        btn.classList.add('bg-purple-500');
+                        await loadFocusConvergence();
+                    } else {
+                        panel.classList.add('hidden');
+                        btn.textContent = 'Convergence';
+                        btn.classList.remove('bg-purple-500');
+                        if (window.Plotly) Plotly.purge('focus-convergenceDiv');
+                    }
+                });
+            }
+
+            // ── evolution (proxied → main button → afterplot re-mirrors) ──────────
+            function wireFocusEvolution() {
+                const focusBtn = document.getElementById('focus-evolutionButton');
+                const mainBtn = document.getElementById('evolutionButton');
+                if (!focusBtn || !mainBtn) return;
+
+                focusBtn.addEventListener('click', () => {
+                    mainBtn.click();           // runs handleEvolutionButton / handleToggle3DGenerationView
+                    // afterplot event will re-mirror automatically
+                    setTimeout(mirrorMainPlot, 600);
+                });
+            }
+
+            // ── play / show-all (proxy + re-mirror) ───────────────────────────────
+            function wireBtn(focusId, mainId) {
+                const f = document.getElementById(focusId);
+                const m = document.getElementById(mainId);
+                if (f && m) f.addEventListener('click', () => { m.click(); setTimeout(mirrorMainPlot, 200); });
+            }
+
+            // ── polling sync (fixes Play: main-plot is hidden so afterplot is unreliable) ──
+            let focusPollInterval = null;
+
+            function startFocusPolling() {
+                if (focusPollInterval) return;
+                focusPollInterval = setInterval(() => {
+                    // Sync slider by reading DOM directly
+                    const src = document.getElementById('myRange');
+                    const dst = document.getElementById('focus-myRange');
+                    const srcVal = document.getElementById('myValue');
+                    const dstVal = document.getElementById('focus-myValue');
+                    if (src && dst && src.value !== dst.value) {
+                        dst.value = src.value;
+                        if (dstVal) dstVal.textContent = srcVal ? srcVal.textContent : src.value;
+                    }
+                    // Mirror Plotly chart
+                    mirrorMainPlot();
+                }, 200);
+            }
+
+            function stopFocusPolling() {
+                if (focusPollInterval) { clearInterval(focusPollInterval); focusPollInterval = null; }
+            }
+
+            // ── enter / exit ───────────────────────────────────────────────────────
+            function enterFocusMode() {
+                aside.classList.add('hidden');
+                mainEl.classList.remove('ml-60');
+                mainEl.classList.add('ml-0', 'p-0');
+                if (footer) footer.classList.add('hidden');
+
+                syncFocusSlider();
+                setTimeout(mirrorMainPlot, 150);
+                startFocusPolling();
+            }
+
+            function exitFocusMode() {
+                stopFocusPolling();
+                aside.classList.remove('hidden');
+                mainEl.classList.add('ml-60');
+                mainEl.classList.remove('ml-0', 'p-0');
+                mainEl.style.padding = '';
+                if (footer) footer.classList.remove('hidden');
+
+                // Reset convergence panel state
+                focusConvergenceVisible = false;
+                const panel = document.getElementById('focus-convergence-panel');
+                const btn = document.getElementById('focus-convergenceButton');
+                if (panel) panel.classList.add('hidden');
+                if (btn) btn.textContent = 'Convergence';
+                if (window.Plotly) Plotly.purge('focus-convergenceDiv');
+            }
+
+            // ── init ───────────────────────────────────────────────────────────────
+            document.addEventListener('DOMContentLoaded', () => {
+                wireBtn('focus-playButton', 'playButton');
+                wireBtn('focus-showAllButton', 'showAllButton');
+                wireBtn('focus-3dButton', 'toggle3dGenButton');
+                wireFocusRange();
+                wireFocusConvergence();
+                wireFocusEvolution();
+
+                document.getElementById('focus-exit-btn')
+                    ?.addEventListener('click', () =>
+                        document.querySelector('[data-maintab="visualization"]').click());
+            });
+
+            // Tab-switch hook
+            document.addEventListener('click', function (e) {
+                const btn = e.target.closest('[data-maintab]');
+                if (!btn) return;
+                if (btn.dataset.maintab === 'focusmode') enterFocusMode();
+                else exitFocusMode();
+            }, true);
+        })();
+    </script>
 
 </body>
+
 </html>

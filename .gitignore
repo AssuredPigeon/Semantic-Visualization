@@ -1,0 +1,21 @@
+﻿# Environment
+.env
+venv/
+__pycache__/
+*.pyc
+
+# IDE
+.vscode/
+
+# Data files (test CSVs)
+*.csv
+
+# Interpretation history
+backend/interpretations/
+
+# OS files
+Thumbs.db
+.DS_Store
+
+# Profile README (not part of the project)
+github_profile_README.md

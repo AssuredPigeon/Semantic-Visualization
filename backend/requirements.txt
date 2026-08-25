@@ -1,0 +1,13 @@
+flask>=3.0.0
+pandas>=2.0.0
+numpy>=1.24.0
+scikit-learn>=1.3.0
+umap-learn>=0.5.3
+plotly
+scipy
+google-genai
+Pillow
+kaleido==0.2.1
+reportlab
+python-dotenv
+matplotlib

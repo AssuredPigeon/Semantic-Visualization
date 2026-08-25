@@ -228,6 +228,47 @@ class GSGPStatistics:
         except Exception as e:
             print(f" Error in get_convergence_metrics: {e}")
             return None
+            
+    def get_convergence_data(self):
+        """
+        Obtiene datos para el gráfico de convergencia en formato para frontend
+        
+        Returns:
+            Dict con datos de convergencia o None si no hay datos
+        """
+        evolution = self.get_fitness_evolution()
+        if not evolution:
+            print("❌ No fitness evolution data available")
+            return None
+        
+        try:
+            # Obtener datos de entrenamiento
+            best_fitness_train = evolution['best_fitness']
+            mean_fitness_train = evolution['mean_fitness']
+            generations = evolution['generation']
+            
+            # Intentar obtener datos de testing
+            best_fitness_test = None
+            train_test_evolution = self.get_train_test_evolution()
+            if train_test_evolution:
+                best_fitness_test = train_test_evolution['test_fitness']
+            
+            print(f"✅ Convergence data prepared: {len(generations)} generations")
+            
+            return {
+                'generation': generations,
+                'best_fitness': best_fitness_train,  # ← Nombre antiguo (compatibilidad)
+                'best_fitness_train': best_fitness_train,  # ← Nombre nuevo
+                'mean_fitness': mean_fitness_train,  # ← Nombre antiguo
+                'mean_fitness_train': mean_fitness_train,  # ← Nombre nuevo
+                'best_fitness_test': best_fitness_test
+            }
+            
+        except Exception as e:
+            print(f"❌ Error in get_convergence_data: {e}")
+            import traceback
+            traceback.print_exc()
+            return None
     
     # ========== GENERALIZACIÓN ==========
     
@@ -450,6 +491,149 @@ class GSGPStatistics:
             }
         except Exception as e:
             print(f" Error in get_complexity_metrics: {e}")
+            return None
+
+    # ========== DIVERSIDAD Y CENTROIDE ==========
+    
+    def get_diversity_per_generation(self):
+        """
+        Calcula diversidad semántica por generación.
+        Usa la desviación estándar del fitness como proxy de diversidad poblacional.
+        
+        Returns:
+            Dict con generation y diversity lists, o None
+        """
+        if not self._prepare_data():
+            return None
+        
+        if self.df is None or 'training' not in self.df.columns:
+            return None
+        
+        try:
+            grouped = self.df.groupby('generation')['training'].std().reset_index()
+            grouped.columns = ['generation', 'diversity']
+            
+            # Normalizar a [0, 1]
+            max_div = grouped['diversity'].max()
+            if max_div > 0:
+                grouped['diversity'] = grouped['diversity'] / max_div
+            
+            result = {
+                'generation': grouped['generation'].tolist(),
+                'diversity': [round(d, 4) for d in grouped['diversity'].tolist()]
+            }
+            
+            print(f"✓ Diversity calculated: {len(result['generation'])} generations")
+            return result
+        except Exception as e:
+            print(f" Error in get_diversity_per_generation: {e}")
+            return None
+    
+    def get_centroid_shift_per_generation(self):
+        """
+        Calcula el desplazamiento del centroide por generación.
+        Mide cuánto se mueve el centro de la población en el espacio semántico
+        entre generaciones consecutivas.
+        
+        Returns:
+            Dict con generation y centroid_shift lists, o None
+        """
+        if not self._prepare_data():
+            return None
+        
+        if self.df is None or 'component1' not in self.df.columns or 'component2' not in self.df.columns:
+            return None
+        
+        try:
+            components = ['component1', 'component2']
+            if 'component3' in self.df.columns:
+                components.append('component3')
+            
+            # Calcular centroide por generación
+            centroids = self.df.groupby('generation')[components].mean().reset_index()
+            centroids = centroids.sort_values('generation').reset_index(drop=True)
+            
+            # Calcular distancia euclidiana entre centroides consecutivos
+            shifts = [0.0]  # Primera generación = 0
+            for i in range(1, len(centroids)):
+                prev = centroids.iloc[i - 1][components].values.astype(float)
+                curr = centroids.iloc[i][components].values.astype(float)
+                dist = np.sqrt(np.sum((curr - prev) ** 2))
+                shifts.append(float(dist))
+            
+            # Normalizar a [0, 1]
+            max_shift = max(shifts) if max(shifts) > 0 else 1.0
+            shifts_normalized = [round(s / max_shift, 4) for s in shifts]
+            
+            result = {
+                'generation': centroids['generation'].tolist(),
+                'centroid_shift': shifts_normalized
+            }
+            
+            print(f"✓ Centroid shift calculated: {len(result['generation'])} generations")
+            return result
+        except Exception as e:
+            print(f" Error in get_centroid_shift_per_generation: {e}")
+            return None
+    
+    def get_full_metrics_for_interpretation(self):
+        """
+        Agrega todas las métricas necesarias para el pipeline de interpretación LLM.
+        
+        Returns:
+            Dict con metrics (generation, rmse_best, rmse_mean, diversity, centroid_shift)
+            y summary stats, o None
+        """
+        try:
+            evolution = self.get_fitness_evolution()
+            if not evolution:
+                return None
+            
+            generations = evolution['generation']
+            rmse_best = [round(v, 4) for v in evolution['best_fitness']]
+            rmse_mean = [round(v, 4) for v in evolution['mean_fitness']]
+            
+            # Diversidad
+            diversity_data = self.get_diversity_per_generation()
+            diversity = diversity_data['diversity'] if diversity_data else [0.0] * len(generations)
+            
+            # Centroid shift
+            centroid_data = self.get_centroid_shift_per_generation()
+            centroid_shift = centroid_data['centroid_shift'] if centroid_data else [0.0] * len(generations)
+            
+            # Asegurar misma longitud
+            min_len = min(len(generations), len(rmse_best), len(rmse_mean), 
+                         len(diversity), len(centroid_shift))
+            
+            metrics = {
+                'generation': generations[:min_len],
+                'rmse_best': rmse_best[:min_len],
+                'rmse_mean': rmse_mean[:min_len],
+                'diversity': diversity[:min_len],
+                'centroid_shift': centroid_shift[:min_len]
+            }
+            
+            # Métricas resumen
+            convergence = self.get_convergence_metrics()
+            generalization = self.get_generalization_metrics()
+            complexity = self.get_complexity_metrics()
+            
+            summary = {
+                'convergence': convergence,
+                'generalization': generalization,
+                'complexity': complexity
+            }
+            
+            print(f"✓ Full metrics for interpretation: {min_len} generations")
+            return {
+                'success': True,
+                'metrics': metrics,
+                'summary': summary
+            }
+        except Exception as e:
+            print(f" Error in get_full_metrics_for_interpretation: {e}")
+            import traceback
+            traceback.print_exc()
             return None
     
     # ========== VISUALIZACIONES ==========

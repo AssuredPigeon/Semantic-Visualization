@@ -392,6 +392,8 @@ class DimensionalityReduction:
                 metric=metric,
                 random_state=42,
                 verbose=True,
+                low_memory=False, # para usar mas RAM
+                n_jobs=1, # Single-threaded para evitar conflictos con flask
                 **kwargs
             )
             
